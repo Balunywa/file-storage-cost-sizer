@@ -26,8 +26,36 @@ $('faq').innerHTML=[
 ['Can Azure Files be our S: drive?','Yes. Offices usually need a VPN, because many internet providers block the connection it uses.',LN+'azure/storage/files/storage-files-planning'],
 ['Why does Azure charge for opening files?','Azure charges for data that leaves its network. The first 100 GB each month is free, and uploads are free.','https://azure.microsoft.com/en-us/pricing/details/bandwidth/'],
 ['Is a snapshot the same as a backup?','No. Snapshots sit with the files. A vault backup is a separate copy, and Microsoft recommends it.',LN+'training/modules/design-solution-for-backup-disaster-recovery/5-design-for-azure-files-backup-recovery'],
-['Which Azure billing should we use?','Microsoft recommends reserved space and speed (provisioned v2) for new shares. This tool starts with pay-as-you-go because it is easier to compare. Try both under Storage type.',LN+'azure/storage/files/understanding-billing']
+['What is the difference between pay-as-you-go, provisioned v1 and provisioned v2?','Pay-as-you-go: you pay for what you store and each read and write. Provisioned v2: you choose space and speed, and pay for that amount whether you use it or not. Provisioned v1: the older version, where speed is tied to size.',LN+'azure/storage/files/understanding-billing'],
+['Why do I not see hot and cool in Microsoft\'s calculator?','Hot and cool exist only for pay-as-you-go on HDD. If you choose SSD or a provisioned model, they disappear. Choose HDD and pay-as-you-go to see them.',LN+'azure/storage/files/understanding-billing'],
+['Which Azure billing should we use?','Microsoft recommends reserved space and speed (provisioned v2) for new shares. This tool starts with pay-as-you-go because it is easier to compare. Try both under More Azure choices, in step 3.',LN+'azure/storage/files/understanding-billing']
 ].map(q=>`<details class="q"><summary>${q[0]}</summary><p>${q[1]} <a href="${q[2]}" target="_blank" rel="noopener">Read Microsoft's page</a></p></details>`).join('');
+const TIP={
+ tb:['The total size of the files you want to move. Your file server or storage reports show it.'],
+ pers:['Files only one person uses, such as a home folder or H: drive. These fit OneDrive.'],
+ team:['Documents several people open and edit, such as budgets, plans and policies. These fit SharePoint.','Whatever is left goes to Azure Files.'],
+ old:['Files nobody has opened in a year. They can sit in cheaper storage: the cool tier in Azure, or the archive in SharePoint.','Deleting them saves the most.'],
+ growth:['How much bigger your files get each year. It does not change this month\'s price. It changes years two and three.'],
+ lic:['Each license adds 10 GB to one pool of SharePoint space. The whole company shares it.','Find the number in the Microsoft 365 admin center, under Billing.'],
+ newlic:['Only needed if some people have no Microsoft 365 license today. Each one costs $7 a month here.'],
+ used:['Space already taken comes off your free space. Old versions and the recycle bin count too.'],
+ odq:['The space each person gets for their own files. It is separate from the shared SharePoint pool.'],
+ odused:['A rough average is fine. It comes off each person\'s own space.'],
+ spb:['A separate, paid copy you can go back to. It covers every file, not just the extra ones.','You can restore a single file from the last 14 days. For anything older, you restore the whole site.'],
+ azb:['A separate copy kept in a vault. Snapshots alone are not enough, because they sit next to the files.','A second region protects you if a whole Azure location fails, and costs more.'],
+ busy:['Pay-as-you-go charges a tiny fee for each read, write and folder listing. Microsoft calls these transactions.','Your file server\'s performance reports can show the real number.'],
+ chg:['Azure keeps the old version of changed files as snapshots, so you can go back. More change means more space.'],
+ down:['Uploading to Azure is free. Sending files back out to your offices is not, after the first 100 GB each month.'],
+ vpn:['A secure tunnel between your office and Azure. Most offices need one to use Azure Files like a normal drive.'],
+ pe:['Gives your files a private address inside your Azure network, so office traffic does not use a public one.'],
+ tier:['<strong>Pay-as-you-go, hot:</strong> pay for what you store, plus a small fee per read and write. The easiest place to start. Hot and cool tiers exist only here.','<strong>Plus a second region:</strong> the same, with a copy in another part of the country.','<strong>Provisioned v2 (HDD):</strong> you choose the space and speed, and pay for that amount whether you use it or not. No fee per read or write. Microsoft recommends v2 for new shares.','<strong>Provisioned v2 (SSD):</strong> the same idea on much faster drives, for databases and demanding apps.','<strong>Provisioned v1:</strong> the older version, where speed is tied to size. It is not offered here because Microsoft recommends v2.'],
+ disc:['Promise to use the space for 1 or 3 years and storage gets cheaper. It does not lower read, write, backup or network fees, and it does not apply to provisioned v2.'],
+ keep:['How far back you want to go. Only the changed files are added each month, not a full copy.'],
+ acc:['A storage account is the container that holds your Azure shares. Backup has a small fee for each one. Most companies can start with 1.'],
+ sync:['Keeps often-used files on a Windows server in the office, so they open fast. The full set stays in Azure.']};
+Object.entries(TIP).forEach(([id,t])=>{const l=$(id).closest('label'),w=document.createElement('div'),b=document.createElement('button'),x=document.createElement('div'),n=l.cloneNode(true);n.querySelectorAll('small,.box').forEach(e=>e.remove());
+ w.className='fw';l.replaceWith(w);b.type='button';b.className='tip';b.innerHTML='<span aria-hidden="true">?</span>';b.setAttribute('aria-label','Explain: '+n.textContent.trim());b.setAttribute('aria-expanded','false');b.setAttribute('aria-controls','t-'+id);
+ x.className='tipx';x.id='t-'+id;x.hidden=true;x.innerHTML=t.map(p=>`<p>${p}</p>`).join('');w.append(l,b,x);b.onclick=()=>{x.hidden=!x.hidden;b.setAttribute('aria-expanded',String(!x.hidden))}});
 const P=[...$('rg').querySelectorAll('input')],ALL=[...F,...P],get=e=>e.type==='checkbox'?e.checked:e.value,set=(e,v)=>{e.type==='checkbox'?e.checked=v===true||v==='true':e.value=v};
 const D=Object.fromEntries(ALL.map(e=>[e.id,get(e)]));
 const num=e=>{let v=parseFloat(e.value);if(!isFinite(v))v=0;v=Math.max(+(e.min||0),v);return e.max?Math.min(+e.max,v):v};
@@ -42,7 +70,7 @@ function whatifs(i,r,k){ // each case is run through the same maths as the main 
  ['SharePoint has no free space left',{used:+(1+(i.lic+i.newlic)*.01).toFixed(2)}],
  ['You clean out 20% of files first',size(.8)],
  ...(i.tier==='hot'?[['You keep a copy in a second Azure region',{tier:'grs',azb:i.azb==='none'?'none':'grs'}]]:[]),
- ['You use reserved Azure space and speed (v2)',{tier:'v2'}],['You need fast SSD drives',{tier:'ssd'}],
+ ['You use provisioned v2 instead of pay-as-you-go',{tier:'v2'}],['You need fast SSD drives',{tier:'ssd'}],
  [i.vpn?'You already have a VPN to Azure':'You need a new VPN to Azure',{vpn:!i.vpn}],
  ...(i.busy===1&&(i.tier==='hot'||i.tier==='grs')?[['Apps read and write four times as much',{busy:4}]]:[]),
  ['Offices open twice as many files from Azure',{down:i.down*2}],

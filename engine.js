@@ -1,5 +1,5 @@
 /* All the maths. No page code in here, so tests can run it on its own. Sizes in GB, money in USD per month. */
-const AZF='https://azure.microsoft.com/en-us/pricing/details/storage/files/',AZB='https://azure.microsoft.com/en-us/pricing/details/backup/',ADD='https://learn.microsoft.com/en-us/microsoft-365/commerce/add-storage-space?view=o365-worldwide',EX='https://learn.microsoft.com/en-us/azure/storage/files/file-estimate-cost',NET='https://www.netsysgroup.com/blog/azure-blob-storage-vs-azure-files-for-business',FEED='Microsoft price list';
+const AZF='https://azure.microsoft.com/en-us/pricing/details/storage/files/',AZB='https://azure.microsoft.com/en-us/pricing/details/backup/',ADD='https://learn.microsoft.com/en-us/microsoft-365/commerce/add-storage-space?view=o365-worldwide',CALC='https://azure.microsoft.com/pricing/calculator/',NET='https://www.netsysgroup.com/blog/azure-blob-storage-vs-azure-files-for-business',FEED='Microsoft price list';
 const RATES=[
 ['spExtra','Extra SharePoint space, per GB',.2,ADD,'Microsoft Learn'],
 ['odExtra','Extra OneDrive space, per GB',.2,ADD,'Microsoft Learn'],
@@ -12,9 +12,9 @@ const RATES=[
 ['v2','Reserved space, per GB',.0073,NET,'Third party, confirm'],
 ['v2io','Reserved speed, per IOPS',.04,NET,'Third party, confirm'],
 ['v2tp','Reserved speed, per MiB/s',.06,NET,'Third party, confirm'],
-['ssd','SSD space, per GB',.1001,EX,'Microsoft Learn example, confirm'],
-['ssdio','SSD speed, per IOPS over 3,000',.0271,EX,'Microsoft Learn example, confirm'],
-['ssdtp','SSD speed, per MiB/s over 100',.0395,EX,'Microsoft Learn example, confirm'],
+['ssd','SSD space, per GB',.10001,CALC,'Microsoft pricing calculator'],
+['ssdio','SSD speed, per IOPS over 3,000',.02701,CALC,'Microsoft pricing calculator'],
+['ssdtp','SSD speed, per MiB/s over 100',.03942,CALC,'Microsoft pricing calculator'],
 ['wr','Azure writes and folder listings, per 10,000',.065,AZF,FEED],
 ['rd','Azure reads and other actions, per 10,000',.0052,AZF,FEED],
 ['wrG','Azure writes with a second region, per 10,000',.13,AZF,FEED],

@@ -41,3 +41,4 @@ test('price updater waits and retries when told to slow down',async()=>{const u=
  const r=await u.ask('x',async()=>++n<3?{ok:false,status:429,headers:new Map([['retry-after','7']])}:{ok:true},async ms=>w.push(ms));A.ok(r.ok);A.deepEqual(w,[7000,7000]);
  await A.rejects(u.ask('x',async()=>({ok:false,status:404,headers:new Map()}),async()=>{}))});
 test('older backups add the changed files each month',()=>eq(T({keep:12},2)-T({},2),30000*.05*12*.041));
+test('SSD matches the Microsoft calculator: 256 GiB is $25.60 + $6.91 + $1.02',()=>eq(price({...base,tb:.256,tier:'ssd',chg:0},r,[0,0]).azStore,33.54,.03));
