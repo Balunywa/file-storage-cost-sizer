@@ -1,153 +1,55 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>File storage cost sizer</title>
-<meta name="claude:search" content="A calculator that compares the monthly cost of moving file server data to SharePoint Online, Azure Files, or a mix of both, including backup and network costs. Enter data size, licenses and usage to see three totals, a line-by-line breakdown and a three-year forecast. Also known as a cloud storage sizing tool or TCO estimator.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap">
-<style>
-:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--card:light-dark(#fff,#24211e);--ink:light-dark(#141210,#f3efe9);--mute:light-dark(#5d5750,#b5ada3);--line:light-dark(#cbc5bc,#48423c);--red:light-dark(#b8321a,#ff8064);--teal:light-dark(#0b7a75,#3fb5ae);--blue:light-dark(#2b62c4,#7ea6f5)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",Arial,sans-serif;overflow-x:clip}
-main,header>div,footer{max-width:1240px;margin:auto;padding-inline:16px}
-h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 8px;letter-spacing:-.02em}h2{font-size:24px;line-height:1.2;margin:0 0 12px}h3{font-size:17px;margin:0 0 4px}
-p{margin:0 0 10px;max-width:70ch}a{color:inherit}.m{color:var(--mute);font-size:14px}
-:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-button{font:inherit;font-weight:500;min-height:44px;padding:8px 16px;border:1px solid var(--ink);background:transparent;color:var(--ink);border-radius:6px;cursor:pointer}
-.card{background:var(--card);border-radius:8px;padding:18px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
-<style>header{padding:28px 0 18px}.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}</style>
-<header><div><h1>What will your files cost in the cloud?</h1><p>Compare SharePoint, Azure Files and a mix of both, with backup and network costs included. Change any number and the answer updates.</p>
-<div class="row"><button id="copy">Copy summary</button><button id="link" hidden>Copy link to this estimate</button><button id="reset">Reset to example</button><span id="msg" role="status" class="m" style="align-self:center"></span></div></div></header>
-<main>
-<style>
-#layout{display:grid;gap:16px}@media(min-width:900px){#layout{grid-template-columns:minmax(0,370px) minmax(0,1fr);align-items:start}}
-fieldset{border:0;margin:0 0 22px;padding:0}legend{font-weight:700;font-size:18px;margin-bottom:8px;padding:0}
-label.f{display:block;margin-bottom:12px;font-weight:500}.f small{display:block;font-weight:400;color:var(--mute);font-size:14px;line-height:1.35}
-.f input,.f select{font:inherit;width:100%;height:44px;margin-top:4px;padding:0 10px;border:1px solid var(--mute);border-radius:6px;background:var(--bg);color:var(--ink)}
-label.c{display:flex;gap:10px;align-items:flex-start;min-height:44px;padding:8px 0;cursor:pointer}.c input{width:22px;height:22px;flex:none;margin:1px 0 0;accent-color:var(--teal)}
-</style>
-<div id="layout"><form id="form" class="card" aria-label="Your numbers">
-<fieldset><legend>Your files</legend>
-<label class="f">Files to move (TB)<input id="tb" type="number" inputmode="decimal" min="0" max="100000" step="any" value="30"></label>
-<label class="f">Growth each year (%)<input id="growth" type="number" inputmode="decimal" min="0" max="500" step="any" value="20"></label>
-<label class="f">Files people edit together (%)<small>In the mix, these go to SharePoint. The rest goes to Azure Files.</small><input id="team" type="number" inputmode="decimal" min="0" max="100" step="any" value="20"></label>
-</fieldset>
-<fieldset><legend>SharePoint</legend>
-<label class="f">Licenses that add storage<small>Count Business, E1, E3 and E5. Leave out F1 and F3. Each adds 10 GB.</small><input id="lic" type="number" inputmode="numeric" min="0" max="1000000" step="1" value="500"></label>
-<label class="f">SharePoint space already used (TB)<small>From the SharePoint admin center. Teams files count here too.</small><input id="used" type="number" inputmode="decimal" min="0" max="100000" step="any" value="0"></label>
-<label class="f">Old files you could archive (%)<small>Share of the files placed in SharePoint.</small><input id="arch" type="number" inputmode="decimal" min="0" max="100" step="any" value="0"></label>
-<label class="c"><input id="spb" type="checkbox" checked><span>Back up with Microsoft 365 Backup</span></label>
-</fieldset>
-<fieldset><legend>Azure Files</legend>
-<label class="f">Storage type<select id="tier"><option value="hot">Hot: everyday shared drives</option><option value="cool">Cool: rarely opened files</option><option value="grs">Hot, plus a copy in a second region</option><option value="v2">Reserved space and speed (provisioned v2)</option><option value="ssd">Fast drives (SSD, provisioned v2)</option></select></label>
-<label class="f">How busy are the files?<small id="busynote">Sets read, write and snapshot fees.</small><select id="busy"><option value="0.35">Quiet: mostly stored</option><option value="1" selected>Typical office use</option><option value="4">Busy: apps read and write all day</option></select></label>
-<label class="f">Backup<select id="azb"><option value="lrs">Yes, one backup copy</option><option value="grs">Yes, copied to a second region</option><option value="none">No backup</option></select></label>
-<label class="f">Storage accounts to back up<input id="acc" type="number" inputmode="numeric" min="1" max="1000" step="1" value="1"></label>
-<label class="f">Files opened from offices each month (TB)<small>If every file were in Azure. Data leaving Azure is charged.</small><input id="down" type="number" inputmode="decimal" min="0" max="100000" step="any" value="2"></label>
-<label class="c"><input id="vpn" type="checkbox" checked><span>We need a new VPN to Azure</span></label>
-<label class="f">Office servers keeping local copies<small>Azure File Sync. The first is free.</small><input id="sync" type="number" inputmode="numeric" min="0" max="1000" step="1" value="0"></label>
-</fieldset></form>
-<style>
-#out{display:grid;gap:16px}#cards{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
-.o{border:2px solid var(--line);border-radius:8px;padding:14px}.o.best{border-color:var(--red)}.o b{display:block;font-size:34px;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.tag{color:var(--red);font-weight:700;font-size:14px;min-height:21px}
-#verdict{font-size:20px;line-height:1.35;font-weight:500;margin-bottom:14px}
-.b{margin-bottom:12px}.b div{display:flex;height:34px;margin-top:3px}.b i{display:block;height:100%}.k{display:inline-block;width:12px;height:12px;margin:0 6px 0 0}#key span{margin-right:16px;white-space:nowrap}
-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:top}th:first-child,td:first-child{text-align:left}tr.t td{font-weight:700;border-top:2px solid var(--ink)}
-@media(max-width:600px){table{font-size:14px}th,td{padding:8px 3px}}
-</style>
-<div id="out">
-<section class="card" aria-live="polite"><p id="verdict"></p><div id="cards"></div><p class="m" id="free" style="margin-top:12px"></p></section>
-<section class="card"><h2>Where the money goes</h2><p id="key" class="m"><span><span class="k" style="background:var(--teal)"></span>Storage</span><span><span class="k" style="background:var(--blue)"></span>Usage and network</span><span><span class="k" style="background:var(--red)"></span>Backup</span></p><div id="bars"></div></section>
-<section class="card"><h2>Line by line, per month</h2><table><thead><tr><th>Cost</th><th>SharePoint</th><th>Azure Files</th><th>Mix</th></tr></thead><tbody id="lines"></tbody></table></section>
-<section class="card"><h2>As your files grow</h2><table><thead><tr><th>Period</th><th>SharePoint</th><th>Azure Files</th><th>Mix</th></tr></thead><tbody id="fc"></tbody></table><p class="m" style="margin-top:10px">Adds growth a little each month. Assumes prices and license count stay the same.</p></section>
-<section class="card"><h2>Price is not the only test</h2><h3>Choose SharePoint when</h3><p>People edit the same documents, share links, or work in Teams.</p><h3>Choose Azure Files when</h3><p>An app needs a normal shared drive, or the files are large and not edited together.</p><h3>Use both when</h3><p>You have some of each. Most file servers do.</p></section>
-</div></div>
-<style>#rates{margin-top:16px}summary{font-weight:700;font-size:20px;cursor:pointer;min-height:44px;display:flex;align-items:center}summary::before{content:"+";width:24px}details[open]>summary::before{content:"–"}#rg{display:grid;gap:4px 20px;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr))}footer{padding-block:20px 40px}</style>
-<details id="rates" class="card"><summary>Prices used (change them if yours differ)</summary><p>US list prices for East US, in dollars per month, read on 22 December 2026. Your region, contract and discounts will change them.</p><div id="rg"></div></details>
-<details class="card" style="margin-top:16px"><summary>What is and is not included</summary><ul>
-<li>Only new files are priced. Microsoft 365 licenses and any SharePoint overage you already pay are not included.</li>
-<li>Typical usage is an allowance of $4 per TB for reads, writes and snapshots. It is an estimate, not a Microsoft price. Quiet uses about a third of it and busy uses four times as much.</li>
-<li>Cool storage also charges to read files back. The office download figure is used for that.</li>
-<li>Reserved storage uses Microsoft's suggested speed for the size, with files filling all the space.</li>
-<li>Every download is priced at the first paid rate, so very large volumes may cost less.</li>
-<li>Not included: moving the files, tax, support, security tools, second-region copy traffic, or running local servers.</li>
-<li>1 TB is counted as 1,000 GB. Microsoft counts slightly differently, so expect small differences.</li></ul></details>
-</main>
-<footer class="m">Planning estimate, not a quote. Not affiliated with Microsoft. Nothing you type is sent anywhere.</footer>
-<script id="engine">
-/* All the maths. No page code in here, so tests can run it on its own. Sizes in GB, money in USD per month. */
-const RATES=[
-['spExtra','Extra SharePoint storage, per GB',.2,'https://learn.microsoft.com/en-us/microsoft-365/commerce/add-storage-space?view=o365-worldwide','Microsoft'],
-['spArch','SharePoint archive, per GB',.05,'https://learn.microsoft.com/en-us/microsoft-365/archive/archive-faq','Microsoft'],
-['spBack','Microsoft 365 Backup, per GB',.15,'https://learn.microsoft.com/en-us/microsoft-365/backup/backup-pricing','Microsoft'],
-['hot','Azure hot, per GB',.0287,'https://azure.microsoft.com/en-us/pricing/details/storage/files/','Microsoft price feed'],
-['cool','Azure cool, per GB',.0228,'https://azure.microsoft.com/en-us/pricing/details/storage/files/','Microsoft price feed'],
-['coolRead','Azure cool, reading back, per GB',.01,'https://azure.microsoft.com/en-us/pricing/details/storage/files/','Microsoft price feed'],
-['grs','Azure hot with second region, per GB',.0632,'https://azure.microsoft.com/en-us/pricing/details/storage/files/','Microsoft price feed'],
-['v2','Reserved space, per GB',.0073,'https://www.netsysgroup.com/blog/azure-blob-storage-vs-azure-files-for-business','Third party, confirm'],
-['v2io','Reserved speed, per IOPS',.04,'https://www.netsysgroup.com/blog/azure-blob-storage-vs-azure-files-for-business','Third party, confirm'],
-['v2tp','Reserved speed, per MiB/s',.06,'https://www.netsysgroup.com/blog/azure-blob-storage-vs-azure-files-for-business','Third party, confirm'],
-['ssd','SSD space, per GB',.1001,'https://www.lucidity.cloud/feeds/blog/azure-file-share-premium-pricing','Third party, confirm'],
-['ssdio','SSD speed, per IOPS over 3,000',.0271,'https://www.lucidity.cloud/feeds/blog/azure-file-share-premium-pricing','Third party, confirm'],
-['ssdtp','SSD speed, per MiB/s over 100',.0395,'https://www.lucidity.cloud/feeds/blog/azure-file-share-premium-pricing','Third party, confirm'],
-['use','Usage allowance, per TB',4,'','Our estimate'],
-['azBack','Azure backup, per GB',.041,'https://azure.microsoft.com/en-us/pricing/details/backup/','Microsoft price feed'],
-['azBackG','Azure backup in second region, per GB',.076,'https://azure.microsoft.com/en-us/pricing/details/backup/','Microsoft price feed'],
-['azFee','Azure backup fee, per storage account',10,'https://azure.microsoft.com/en-us/pricing/details/backup/','Microsoft price feed'],
-['egress','Data leaving Azure, per GB after 100 GB',.087,'https://azure.microsoft.com/en-us/pricing/details/bandwidth/','Microsoft'],
-['vpn','VPN gateway, per month',153.3,'https://azure.microsoft.com/en-us/pricing/details/vpn-gateway/','Microsoft price feed'],
-['sync','File Sync, per extra server',5,'https://learn.microsoft.com/en-us/answers/a/1185741','Forum, confirm']];
-function price(i,r,share,scale=1){ // share = part of the new files that go to SharePoint
-  const all=i.tb*1000*scale,sp=all*share,az=all-sp;
-  const free=Math.max(0,1000+i.lic*10-i.used*1000);
-  const over=Math.max(0,sp-free),arch=Math.min(over,sp*i.arch/100);
-  const L={spStore:(over-arch)*r.spExtra,spArch:arch*r.spArch,azStore:0,use:0,net:0,spBack:i.spb?sp*r.spBack:0,azBack:0};
-  if(az>0){
-    const down=i.down*1000*scale*(1-share),v2=i.tier==='v2'||i.tier==='ssd';
-    if(i.tier==='v2')L.azStore=az*r.v2+Math.min(1000+Math.ceil(.2*az),50000)*r.v2io+Math.min(60+Math.ceil(.02*az),5120)*r.v2tp;
-    else if(i.tier==='ssd')L.azStore=az*r.ssd+Math.min(az,99400)*r.ssdio+Math.min(.1*az,10240)*r.ssdtp;
-    else L.azStore=az*r[i.tier];
-    L.use=(v2?0:az/1000*r.use*i.busy)+(i.tier==='cool'?down*r.coolRead:0);
-    L.net=Math.max(0,down-100)*r.egress+(i.vpn?r.vpn:0)+Math.max(0,i.sync-1)*r.sync;
-    if(i.azb!=='none')L.azBack=az*(i.azb==='grs'?r.azBackG:r.azBack)+i.acc*r.azFee;
-  }
-  L.total=Object.values(L).reduce((a,b)=>a+b,0);L.sp=sp;L.az=az;L.free=free;return L;
-}
-function forecast(i,r,share,months){let s=0;for(let m=0;m<months;m++)s+=price(i,r,share,(1+i.growth/100)**(m/12)).total;return s}
-</script>
-<script>{
-const $=id=>document.getElementById(id),F=[...$('form').querySelectorAll('input,select')],usd=n=>'$'+Math.round(n).toLocaleString('en-US');
-const N=['All SharePoint','All Azure Files','Mix'];
-$('rg').innerHTML=RATES.map(r=>`<label class="f">${r[1]}<small>${r[3]?`<a href="${r[3]}" target="_blank" rel="noopener">${r[4]}</a>`:r[4]}</small><input id="p-${r[0]}" type="number" inputmode="decimal" min="0" step="any" value="${r[2]}"></label>`).join('');
-const P=[...$('rg').querySelectorAll('input')],ALL=[...F,...P],get=e=>e.type==='checkbox'?e.checked:e.value,set=(e,v)=>{e.type==='checkbox'?e.checked=v===true||v==='true':e.value=v};
-const D=Object.fromEntries(ALL.map(e=>[e.id,get(e)]));
-const num=e=>{let v=parseFloat(e.value);if(!isFinite(v))v=0;v=Math.max(+(e.min||0),v);return e.max?Math.min(+e.max,v):v};
-const read=()=>{const i={};F.forEach(e=>i[e.id]=e.type==='checkbox'?e.checked:e.id==='tier'||e.id==='azb'?e.value:e.id==='busy'?+e.value:num(e));return[i,Object.fromEntries(P.map(e=>[e.id.slice(2),num(e)]))]};
-const pages=location.hostname.endsWith('.github.io')||['localhost','127.0.0.1'].includes(location.hostname);
-let summary='';
-function draw(){
- const[i,r]=read(),sh=[1,0,i.team/100],R=sh.map(s=>price(i,r,s)),t=R.map(x=>x.total),lo=Math.min(...t),b=t.indexOf(lo),gb=i.tb*1000;
- $('busy').disabled=i.tier==='v2'||i.tier==='ssd';$('busynote').textContent=$('busy').disabled?'Not used: this type has no read or write fees.':'Sets read, write and snapshot fees.';
- if(!gb)$('verdict').textContent='Enter how many TB you want to move.';
- else{const gap=t[2]-lo;$('verdict').textContent=b===2?`The mix costs least, at ${usd(lo)} a month.`:`${N[b]} costs least, at ${usd(lo)} a month.`+(i.team>0&&i.team<100?` The mix is ${usd(gap)} more and keeps your team files in SharePoint.`:'')}
- $('cards').innerHTML=R.map((x,k)=>`<div class="o${k===b&&gb?' best':''}"><div class="tag">${k===b&&gb?'Lowest cost':''}</div><h3>${N[k]}</h3><b>${usd(x.total)}</b><div class="m">a month<br>${usd(x.total*12)} a year at today's size<br>${gb?'$'+(x.total/gb).toFixed(3)+' per GB':''}</div></div>`).join('');
- const f=R[0].free;$('free').textContent=`Free SharePoint space left: ${(f/1000).toLocaleString('en-US',{maximumFractionDigits:2})} TB. The mix puts ${(R[2].sp/1000).toLocaleString('en-US',{maximumFractionDigits:2})} TB in SharePoint and ${(R[2].az/1000).toLocaleString('en-US',{maximumFractionDigits:2})} TB in Azure Files.`;
- const mx=Math.max(...t)||1;
- $('bars').innerHTML=R.map((x,k)=>{const g=[[x.spStore+x.spArch+x.azStore,'teal'],[x.use+x.net,'blue'],[x.spBack+x.azBack,'red']];return`<div class="b">${N[k]}: <strong>${usd(x.total)}</strong><div role="img" aria-label="Storage ${usd(g[0][0])}, usage and network ${usd(g[1][0])}, backup ${usd(g[2][0])}">${g.map(y=>`<i style="width:${y[0]/mx*100}%;background:var(--${y[1]})"></i>`).join('')}</div></div>`}).join('');
- const rows=[['SharePoint storage','spStore'],['SharePoint archive','spArch'],['Azure storage','azStore'],['Azure usage fees','use'],['Azure network','net'],['SharePoint backup','spBack'],['Azure backup','azBack']];
- $('lines').innerHTML=rows.map(([n,k])=>`<tr><td>${n}</td>${R.map(x=>`<td>${usd(x[k])}</td>`).join('')}</tr>`).join('')+`<tr class="t"><td>Total</td>${t.map(x=>`<td>${usd(x)}</td>`).join('')}</tr>`;
- const fc=[['First 12 months',12],['36 months',36]].map(([n,m])=>[n,...sh.map(s=>forecast(i,r,s,m))]);
- $('fc').innerHTML=fc.map(x=>`<tr><td>${x[0]}</td>${x.slice(1).map(v=>`<td>${usd(v)}</td>`).join('')}</tr>`).join('');
- summary=`File storage estimate: ${i.tb} TB, ${i.lic} licenses, ${i.growth}% growth a year\n`+N.map((n,k)=>`${n}: ${usd(t[k])} a month, ${usd(fc[1][k+1])} over 36 months`).join('\n')+`\nMix: ${(R[2].sp/1000).toFixed(1)} TB in SharePoint, ${(R[2].az/1000).toFixed(1)} TB in Azure Files\nPlanning estimate from US list prices. Not a quote. Licenses, migration and tax not included.`;
- if(pages){const q=new URLSearchParams();ALL.forEach(e=>{if(String(get(e))!==String(D[e.id]))q.set(e.id,get(e))});try{history.replaceState(null,'',q.size?'#'+q:location.pathname)}catch{}}
- window.claude?.hot?.snapshot?.(()=>Object.fromEntries(ALL.map(e=>[e.id,get(e)])));
-}
-const say=t=>{$('msg').textContent=t;setTimeout(()=>$('msg').textContent='',4000)},copy=async(t,ok)=>{try{await navigator.clipboard.writeText(t);say(ok)}catch{say('Your browser blocked copying.')}};
-$('copy').onclick=()=>copy(summary,'Summary copied');$('link').onclick=()=>copy(location.href,'Link copied');$('link').hidden=!pages;
-$('reset').onclick=()=>{ALL.forEach(e=>set(e,D[e.id]));draw();say('Back to the example')};
-$('form').onsubmit=e=>e.preventDefault();ALL.forEach(e=>e.addEventListener('input',draw));
-ALL.forEach(e=>{if(e.type==='number')e.addEventListener('change',()=>{e.value=num(e);draw()})});
-const start=d=>{const h=pages?Object.fromEntries(new URLSearchParams(location.hash.slice(1))):{};const s={...(d||{}),...h};ALL.forEach(e=>{if(e.id in s)set(e,s[e.id]);if(e.tagName==='SELECT'&&e.selectedIndex<0)e.value=D[e.id]});draw()};
-window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
-}</script></body></html>
+<meta name="claude:search" content="A cloud-console style calculator that compares the monthly cost of moving file server data to SharePoint, OneDrive, Azure Files, or a mix, including backup and network costs. Enter your numbers to see a suggested option, cost breakdown, three-year forecast, what-if table and sourced prices, then download Excel or PDF. Also known as a storage sizing tool or TCO estimator.">
+<link rel="stylesheet" href="style.css"></head><body>
+<div id="top"><div id="logo" aria-hidden="true"><i style="height:45%"></i><i style="height:100%"></i><i style="height:70%"></i></div><strong>File storage cost sizer</strong><span>US list prices, East US</span></div>
+<div id="app">
+<nav id="nav" aria-label="Pages"><div role="tablist" id="tabs"></div></nav>
+<form id="inputs" aria-label="Your numbers">
+<h2>Your numbers</h2><p class="m">Start with an example, then change what differs. Results update as you type.</p>
+<label class="f">Start with an example<div class="box"><select id="example"></select></div></label>
+<details class="s" open><summary><b>1</b>Your files</summary><div>
+<label class="f">Files to move<div class="box"><input id="tb" type="number" inputmode="decimal" min="0" max="100000" step="any" value="30"><span>TB</span></div></label>
+<label class="f">Personal files<small>One person's own work, such as home folders.</small><div class="box"><input id="pers" type="number" inputmode="decimal" min="0" max="100" step="any" value="0"><span>%</span></div></label><input type="range" data-for="pers" min="0" max="100" step="5" aria-label="Personal files, percent">
+<label class="f" style="margin-top:8px">Team files<small>Documents people edit together.</small><div class="box"><input id="team" type="number" inputmode="decimal" min="0" max="100" step="any" value="20"><span>%</span></div></label><input type="range" data-for="team" min="0" max="100" step="5" aria-label="Team files, percent">
+<div id="split" aria-hidden="true"></div><div class="key" id="splitk"></div>
+<label class="f">Not opened in a year<small>Priced at the cheaper "old files" rate where there is one.</small><div class="box"><input id="old" type="number" inputmode="decimal" min="0" max="100" step="any" value="0"><span>%</span></div></label>
+<label class="f">Growth<div class="box"><input id="growth" type="number" inputmode="decimal" min="0" max="500" step="any" value="20"><span>% a year</span></div></label></div></details>
+<details class="s"><summary><b>2</b>Microsoft 365</summary><div>
+<label class="f">Licenses you have now<small>A license is one person's paid account. Count Business, E1, E3 and E5. Leave out F1 and F3.</small><div class="box"><input id="lic" type="number" inputmode="numeric" min="0" max="1000000" step="1" value="500"><span>people</span></div></label>
+<label class="f">New licenses to buy<small>Leave at 0 if everyone has one.</small><div class="box"><input id="newlic" type="number" inputmode="numeric" min="0" max="1000000" step="1" value="0"><span>people</span></div></label>
+<label class="f">SharePoint space already used<small>Shown in the SharePoint admin center. Teams channel files count too.</small><div class="box"><input id="used" type="number" inputmode="decimal" min="0" max="100000" step="any" value="0"><span>TB</span></div></label>
+<label class="f">OneDrive space for each person<div class="box"><select id="odq"><option value="1000">1 TB: Business, E3, E5 standard</option><option value="5000">5 TB: E3, E5 raised by admin</option><option value="2">2 GB: F3 frontline plans</option></select></div></label>
+<label class="f">OneDrive already used per person<div class="box"><input id="odused" type="number" inputmode="decimal" min="0" max="25000" step="any" value="0"><span>GB</span></div></label>
+<label class="c"><input id="spb" type="checkbox" checked><span>Back up SharePoint and OneDrive<small>Uses Microsoft 365 Backup.</small></span></label></div></details>
+<details class="s"><summary><b>3</b>Azure Files</summary><div>
+<label class="f">Azure Files backup<div class="box"><select id="azb"><option value="lrs">Yes, one backup copy</option><option value="grs">Yes, copied to a second region</option><option value="none">No backup</option></select></div></label>
+<label class="f">Files opened from offices each month<small>If every file were in Azure. Azure charges for data going out.</small><div class="box"><input id="down" type="number" inputmode="decimal" min="0" max="100000" step="any" value="2"><span>TB</span></div></label>
+<label class="c"><input id="vpn" type="checkbox" checked><span>We need a new VPN to Azure<small>The secure link from your office. Untick if you have one.</small></span></label>
+<label class="f">Storage type<div class="box"><select id="tier"><option value="hot">Standard: everyday shared drives</option><option value="grs">Standard, copied to a second region</option><option value="v2">Reserved space and speed (v2)</option><option value="ssd">Fast drives (SSD)</option></select></div></label>
+<label class="f">How busy are the files?<small id="busynote"></small><div class="box"><select id="busy"><option value="0.35">Quiet: mostly stored</option><option value="1" selected>Typical office use</option><option value="4">Busy: apps read and write all day</option></select></div></label>
+<label class="f">Commitment discount<small>Microsoft cites up to 36% off standard storage for 1 or 3 years.</small><div class="box"><input id="disc" type="number" inputmode="decimal" min="0" max="100" step="any" value="0"><span>%</span></div></label>
+<label class="f">Storage accounts to back up<div class="box"><input id="acc" type="number" inputmode="numeric" min="1" max="1000" step="1" value="1"></div></label>
+<label class="f">Office servers keeping local copies<small>Azure File Sync. The first is free.</small><div class="box"><input id="sync" type="number" inputmode="numeric" min="0" max="1000" step="1" value="0"></div></label></div></details>
+<details class="s"><summary><b>4</b>Business case and report name</summary><div>
+<label class="f">Company name for the report<small>Used only in your downloads.</small><div class="box"><input id="co" type="text" maxlength="60" autocomplete="off"></div></label>
+<label class="f">What you pay for file storage today<small>Servers, support, power and backup.</small><div class="box"><span>$</span><input id="now" type="number" inputmode="decimal" min="0" max="100000000" step="any" value="0"><span>a month</span></div></label>
+<label class="f">One-time cost to move<small>Ask your IT partner for a quote.</small><div class="box"><span>$</span><input id="move" type="number" inputmode="decimal" min="0" max="1000000" step="any" value="0"><span>per TB</span></div></label></div></details>
+</form>
+<main id="view">
+<h1 id="title"></h1><p class="m" id="sub" style="margin:4px 0 0"></p>
+<div id="cmd"><button class="btn p" id="xl" type="button"></button><button class="btn" id="pdf" type="button"></button><button class="btn" id="copy" type="button"></button><button class="btn" id="link" type="button" hidden></button><button class="btn" id="reset" type="button"></button><span id="msg" role="status"></span></div>
+<section id="overview" role="tabpanel"><div class="bar" id="verdict" aria-live="polite"></div><div id="cards"></div><div class="bar w" id="warn" hidden></div>
+<div class="two"><div class="card"><h2>Monthly cost by type</h2><div class="key"><span><i style="background:var(--c1)"></i>Storage and licenses</span><span><i style="background:var(--c2)"></i>Usage and network</span><span><i style="background:var(--c3)"></i>Backup</span></div><div id="bars"></div></div><div class="card"><h2>Space you already have</h2><p class="m">What the mix would use of your included Microsoft 365 space.</p><div id="meters"></div></div></div></section>
+<section id="breakdown" role="tabpanel" hidden><div class="card"><h2>Every cost, per month</h2><p class="m">Lines that cost nothing in every option are left out.</p><div class="t"><table><thead><tr id="lh"></tr></thead><tbody id="lines"></tbody></table></div></div></section>
+<section id="forecast" role="tabpanel" hidden><div class="card"><h2>Monthly cost over three years</h2><div class="key" id="fk"></div><svg id="line" role="img" aria-label="Line chart of monthly cost for each option over 36 months"></svg></div><div class="card"><h2>What to budget</h2><div class="t"><table><thead><tr id="fh"></tr></thead><tbody id="fc"></tbody></table></div><p class="m" style="margin:10px 0 0">Adds growth a little each month. Year 1 includes any one-time moving cost. Assumes prices and license count stay the same.</p></div></section>
+<section id="whatif" role="tabpanel" hidden><div class="card"><h2>What if something changes?</h2><p class="m" id="wn"></p><table class="wi"><thead><tr><th>If this happens</th><th>Change a month</th><th>New total</th><th></th></tr></thead><tbody id="wi"></tbody></table></div></section>
+<section id="choose" role="tabpanel" hidden><div class="fit" id="fit"></div></section>
+<section id="questions" role="tabpanel" hidden><div class="card" id="faq"></div></section>
+<section id="prices" role="tabpanel" hidden><div class="card"><h2>Prices used</h2><p>US list prices in dollars, per month, for the East US region. <span id="checked">Checked December 22, 2026.</span> Change any price to match your contract. Those marked "confirm" did not come from an official Microsoft price page.</p><div id="rg"></div></div><div class="card"><h2>What is and is not included</h2><ul id="notes"></ul></div></section>
+<footer>Planning estimate, not a quote. Independent tool, not made or endorsed by Microsoft. Your numbers stay in your browser.</footer>
+</main></div>
+<button id="bar" type="button"><span><span class="m" id="barn"></span><b id="bart" class="n"></b></span><span class="btn p" id="barb"></span></button>
+<script src="engine.js"></script><script src="export.js"></script><script src="app.js"></script>
+</body></html>

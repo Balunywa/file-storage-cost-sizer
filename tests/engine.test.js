@@ -1,18 +1,31 @@
-// Run with: node --test tests/
-const {test}=require('node:test'),A=require('node:assert'),fs=require('fs');
-const html=fs.readFileSync(__dirname+'/../index.html','utf8');
-const src=html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1];
-const {RATES,price,forecast}=new Function(src+';return{RATES,price,forecast}')();
+// Run with: node --test tests/*.test.js
+const {test}=require('node:test'),A=require('node:assert'),fs=require('fs'),path=require('path');
+const src=fs.readFileSync(path.join(__dirname,'../engine.js'),'utf8');
+const {RATES,price,forecast,options}=new Function(src+';return{RATES,price,forecast,options}')();
 const r=Object.fromEntries(RATES.map(x=>[x[0],x[2]]));
-const base={tb:30,growth:0,lic:500,used:0,arch:0,spb:true,tier:'hot',busy:1,azb:'lrs',acc:1,down:2,vpn:true,sync:0};
+const base={tb:30,pers:0,team:20,old:0,growth:0,lic:500,newlic:0,used:0,odq:1000,odused:0,spb:true,tier:'hot',busy:1,azb:'lrs',acc:1,disc:0,down:2,vpn:true,sync:0,now:0,move:0};
 const eq=(a,b,t=1)=>A.ok(Math.abs(a-b)<=t,`${a} is not close to ${b}`);
-const T=(o,s)=>price({...base,...o},r,s).total;
-test('30 TB example matches the presentation',()=>{eq(T({},1),9300);eq(T({},0),2540);eq(T({},.2),2963)});
-test('what-if scenarios',()=>{eq(T({used:6},.2),4163);eq(T({tier:'grs',azb:'grs'},.2),4631);eq(T({vpn:false},.2),2810);eq(T({spb:false},.2),2063)});
-test('inside free space, storage is free',()=>eq(T({tb:5,spb:false},1),0,0));
-test('SharePoint already over its limit gives no negative cost',()=>eq(T({tb:1,used:50,spb:false},1),200));
-test('archive is charged only on what is over free space',()=>{eq(T({tb:7,arch:50,spb:false},1),50);eq(T({tb:6,arch:50,spb:false},1),0,0)});
-test('nothing in Azure means no Azure fees',()=>{const x=price(base,r,1);eq(x.net+x.azBack+x.use,0,0)});
-test('SSD is close to the Microsoft worked example, 10,240 GiB',()=>eq(price({...base,tb:10.24,tier:'ssd'},r,0).azStore,1341,5));
-test('forecast with no growth is flat; growth raises it',()=>{eq(forecast(base,r,0,12),T({},0)*12);A.ok(forecast({...base,growth:20},r,0,36)>T({},0)*36)});
-test('zero data costs nothing',()=>[0,.5,1].forEach(s=>eq(T({tb:0},s),0,0)));
+const T=(o,k)=>{const i={...base,...o};return price(i,r,options(i)[k]).total}; // k: 0 SharePoint, 1 OneDrive, 2 Azure, 3 mix
+test('30 TB example matches the presentation',()=>{eq(T({},0),9300);eq(T({},2),2540);eq(T({},3),2963)});
+test('presentation what-ifs',()=>{eq(T({used:6},3),4163);eq(T({tier:'grs',azb:'grs'},3),4631);eq(T({vpn:false},3),2810);eq(T({spb:false},3),2063)});
+test('OneDrive: inside the free space only backup costs money',()=>{eq(T({},1),4500);eq(T({spb:false},1),0,0)});
+test('OneDrive: over the space per person is $0.20 per GB',()=>eq(T({tb:15,lic:10,spb:false},1),1000));
+test('OneDrive: F3 plans run out quickly',()=>eq(T({tb:2,lic:500,odq:2,spb:false},1),200));
+test('OneDrive and SharePoint space are separate',()=>{const i={...base,tb:10,pers:50,team:50,lic:100,spb:false},x=price(i,r,options(i)[3]);eq(x.odStore,0,0);eq(x.spStore,600)});
+test('three-way mix by hand',()=>eq(T({pers:10,team:20},3),6000*.15+3000*.15+21000*(.0287+.041)+84+10+153.3+1300*.087));
+test('shares over 100% are capped',()=>{const o=options({...base,pers:60,team:80})[3];eq(o[0]+o[1],1,1e-9)});
+test('new licenses are charged and add free space',()=>{const x=price({...base,tb:10,newlic:100,spb:false},r,[1,0]);eq(x.lic,700,0);eq(x.free,7000,0);eq(T({newlic:100},2),T({},2),0)});
+test('SharePoint already over its limit gives no negative cost',()=>eq(T({tb:1,used:50,spb:false},0),200));
+test('archive is charged only on what is over free space',()=>{eq(T({tb:7,old:50,spb:false},0),50);eq(T({tb:6,old:50,spb:false},0),0,0)});
+test('old files use the cool rate in Azure',()=>eq(T({},2)-T({old:100},2),30000*.0059));
+test('commitment discount applies to storage only',()=>eq(T({},2)-T({disc:36},2),861*.36));
+test('nothing in Azure means no Azure fees',()=>{const x=price(base,r,[1,0]);eq(x.net+x.azBack+x.use+x.azStore,0,0)});
+test('small backups pay a smaller fee',()=>eq(price({...base,tb:.5},r,[0,0]).azBack,500*.041+6,.01));
+test('SSD is close to the Microsoft worked example, 10,240 GiB',()=>eq(price({...base,tb:10.24,tier:'ssd'},r,[0,0]).azStore,1341,5));
+test('forecast: flat without growth, higher with it, includes moving cost',()=>{const o=[0,0];eq(forecast(base,r,o,12),T({},2)*12);A.ok(forecast({...base,growth:20},r,o,36)>T({},2)*36);eq(forecast({...base,move:100},r,o,12)-forecast(base,r,o,12),3000)});
+test('zero data costs nothing',()=>[0,1,2,3].forEach(k=>eq(T({tb:0,newlic:5},k),0,0)));
+test('price updater picks the right meter and refuses odd values',async()=>{const u=await import('../scripts/update-prices.mjs');
+ const row=(m,p,x={})=>({armRegionName:'eastus',productName:'Files v2',meterName:m,type:'Consumption',tierMinimumUnits:0,currencyCode:'USD',retailPrice:p,...x});
+ eq(u.pick([row('Hot LRS Data Stored',.0287),row('Hot GRS Data Stored',.0632),row('Hot LRS Data Stored',9,{armRegionName:'westus'})],u.METERS.hot,'eastus'),.0287,0);
+ A.throws(()=>u.pick([],u.METERS.hot,'eastus'));A.throws(()=>u.check('hot',.0287,.9));eq(u.check('hot',.03,.029),.029,0)});
+test('saved prices cover every meter the updater reads',async()=>{const u=await import('../scripts/update-prices.mjs'),j=JSON.parse(fs.readFileSync(path.join(__dirname,'../prices.json')));Object.keys(u.METERS).forEach(k=>{A.ok(j.rates[k]>0);A.ok(k in r)})});

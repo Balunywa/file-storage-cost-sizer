@@ -1,0 +1,13 @@
+{
+  "checked": "2026-12-22",
+  "region": "eastus",
+  "rates": {
+    "hot": 0.0287,
+    "cool": 0.0228,
+    "grs": 0.0632,
+    "azBack": 0.041,
+    "azBackG": 0.076,
+    "azFee": 10,
+    "vpn": 153.3
+  }
+}

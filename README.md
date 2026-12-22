@@ -1,29 +1,39 @@
 # File storage cost sizer
 
-A one-page calculator that compares three ways to move file server data to the Microsoft cloud:
+A web app that compares four ways to move file server data to the Microsoft cloud: SharePoint, OneDrive, Azure Files, or a mix. It includes storage, licenses, backup, usage fees and network costs.
 
-1. All SharePoint Online
-2. All Azure Files
-3. A mix of both
+**Open it:** https://balunywa.github.io/file-storage-cost-sizer/
 
-It includes storage, backup, usage fees and network costs, and forecasts 12 and 36 months.
+## What it does
 
-## Use it
+- Suggests an option based on what kind of files you have, and names any cheaper one
+- Shows a line-by-line breakdown, a three-year forecast and a what-if table
+- Downloads an Excel workbook or a PDF report
+- Answers common questions, with links to Microsoft's pages
 
-Open `index.html` in a browser. There is nothing to install or build. What you type stays in your browser. "Copy link" puts your numbers in the link, so only share it with people who may see them.
+Your numbers stay in your browser. "Copy link" puts them in the link, so only share it with people who may see them.
 
 ## Prices
 
-Defaults are US list prices for East US, read on 22 December 2026. Every price can be changed on the page, and each one shows its source. Prices marked "confirm" came from third-party guides or forums.
+Defaults are US list prices for East US. You can change every price in the app, and each one shows its source.
 
-To change a default, edit the `RATES` list in `index.html`.
+- **Azure storage, backup and VPN:** a GitHub Action reads Microsoft's public [Azure price list](https://prices.azure.com/api/retail/prices) every Monday and saves changes to `prices.json`. It stops if a price is missing or moves by more than half.
+- **Everything else:** typed in by hand on 22 December 2026. Microsoft 365 prices are not in that list. Prices marked "confirm" came from third-party guides or forums.
+
+To change a default, edit `RATES` in `engine.js`.
 
 ## Limits
 
-This is a planning estimate, not a quote. It does not include Microsoft 365 licenses, moving the files, tax or discounts. The usage allowance ($4 per TB) is an estimate, not a Microsoft price. Not affiliated with Microsoft.
+This is a planning estimate, not a quote. It leaves out tax, discounts you have not entered, and licenses you already own. The usage allowance ($4 per TB) is an estimate, not a Microsoft price. This is an independent tool, not made or endorsed by Microsoft.
 
-## Test
+## Files
 
-```
-node --test tests/*.test.js
-```
+| File | What it is |
+|---|---|
+| `engine.js` | The prices and all the maths |
+| `app.js`, `index.html`, `style.css` | The page |
+| `export.js` | Excel and PDF downloads |
+| `scripts/update-prices.mjs` | Weekly Azure price update |
+| `vendor/` | ExcelJS, jsPDF and jsPDF-AutoTable, with their licenses |
+
+Run the tests with `node --test tests/*.test.js`.
