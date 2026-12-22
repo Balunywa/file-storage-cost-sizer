@@ -24,7 +24,7 @@ async function exportExcel(d){
   const bt=d.rows.length?sumRow(B,'Total',b0,b1,O.map(o=>d.t[o]),'$#,##0.00').number:0;
   const Fc=sheet('Forecast',[16,18,18,18,18,14],'Three-year forecast',`Files grow ${d.i.growth}% a year, a little each month. Prices and license count stay the same.`);
   head(Fc,['Month',...names,'Files (TB)']);const f0=Fc.rowCount+1;
-  d.months.forEach((m,n)=>{const r=usd(Fc.addRow([n+1,...O.map(o=>m[o]),d.i.tb*(1+d.i.growth/100)**(n/12)]));r.getCell(1).alignment={horizontal:'left'};r.getCell(6).numFmt='#,##0.0'});
+  d.months.forEach((m,n)=>{const r=usd(Fc.addRow([n+1,...O.map(o=>m[o]),d.i.tb*(1+d.i.growth/100)**(n/12)]));r.getCell(1).alignment={horizontal:'left'};r.getCell(O.length+2).numFmt='#,##0.0'});
   const mv=usd(Fc.addRow(['One-time move',...O.map(()=>d.i.move*d.i.tb)])).number,ft=sumRow(Fc,'3-year total',f0,mv,O.map(o=>d.tot(o))).number;
   Fc.views=[{state:'frozen',ySplit:f0-1,showGridLines:false}];
   // summary points at the other sheets
@@ -64,7 +64,7 @@ async function exportPdf(d){
   table(['',...names],[['Cost per month',...O.map(k=>money(d.t[k]))],['Cost per year at today\'s size',...O.map(k=>money(d.t[k]*12))],['3 years, with growth',...O.map(k=>money(d.tot(k)))],...(d.i.now?[['Monthly saving against today',...O.map(k=>money(d.i.now-d.t[k]))]]:[])],{sum:1});
   title('Where the money goes',190);
   ['Storage and licenses','Usage and network','Backup'].reduce((x,t,j)=>{p.setFillColor(...C[j]).rect(x,y+2,8,8,'F');p.setFontSize(9).setFont('helvetica','normal').setTextColor(...MUTE).text(t,x+12,y+10);return x+30+p.getTextWidth(t)},X);y+=22;
-  const mx=Math.max(...d.t)||1;O.forEach((k,j)=>{p.setFont('helvetica','normal').setFontSize(10).setTextColor(...INK).text(names[j],X,y+13);let x=X+78;d.G[k].forEach((v,g)=>{const w=v/mx*(IN-150);if(w>.1)p.setFillColor(...C[g]).rect(x,y,w,18,'F');x+=w});p.setFont('helvetica','bold').text(money(d.t[k]),x+7,y+13);y+=27});y+=6;
+  const mx=Math.max(...O.map(k=>d.t[k]))||1;O.forEach((k,j)=>{p.setFont('helvetica','normal').setFontSize(10).setTextColor(...INK).text(names[j],X,y+13);let x=X+78;d.G[k].forEach((v,g)=>{const w=v/mx*(IN-150);if(w>.1)p.setFillColor(...C[g]).rect(x,y,w,18,'F');x+=w});p.setFont('helvetica','bold').text(money(d.t[k]),x+7,y+13);y+=27});y+=6;
   title('What each option is for',110);O.forEach((k,j)=>{need(20);p.setFont('helvetica','bold').setFontSize(10).setTextColor(...INK).text(names[j],X,y+10);text(d.why[k],10,INK,false,3,IN-78,X+78)});
   if(d.warn.length){title('Check these',60);d.warn.forEach(w=>{need(24);text('- '+w,10)})}
   if(p.getNumberOfPages()<2){p.addPage();y=40}title('Cost per month, line by line');table(['Cost',...names],[...d.rows.map(([n,k])=>[n,...O.map(o=>money(d.R[o][k]))]),['Total',...O.map(k=>money(d.t[k]))]],{sum:d.rows.length+1});

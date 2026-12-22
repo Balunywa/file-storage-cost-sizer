@@ -27,6 +27,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #foot{position:fixed;inset:auto 0 0;z-index:5;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -2px 8px #0000001a}#foot>div{max-width:1080px;margin:auto;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}#run small{display:block;color:var(--mute);font-size:12px}#run b{font-size:17px;white-space:nowrap}.btn{white-space:nowrap}#run{text-align:center;line-height:1.25;display:none}
 @media(min-width:641px){#foot.home{display:none}}
 .fee small{display:block;color:var(--mute);font-size:13px}.fee .off{color:var(--mute)}
+#everybox{padding:12px 18px;margin-top:16px}#tberr{color:var(--warn);font-weight:600}.wait>:not(#verdict):not(#reset){display:none!important}
 /* inputs */
 details.s{padding:4px 18px;margin-bottom:10px}
 summary{font-size:16px;list-style:none;display:flex;align-items:center;gap:10px;min-height:48px;cursor:pointer;font-weight:600}summary::-webkit-details-marker{display:none}summary::after{content:"";width:8px;height:8px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 6px 4px auto;flex:none}details[open]>summary::after{transform:rotate(225deg);margin-bottom:-4px}

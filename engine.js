@@ -34,9 +34,9 @@ const TYPICAL=1/3,META=.0075; // our estimates: million writes (and reads) per T
 function options(i){const p=Math.min(100,i.pers)/100,t=Math.min(1-p,i.team/100);return[[1,0],[0,1],[0,0],[t,p]]}
 function price(i,r,[s,o],scale=1){
   const all=i.tb*1000*scale,sp=all*s,od=all*o,az=Math.max(0,all-sp-od),old=i.old/100,people=i.lic+i.newlic;
-  const free=Math.max(0,1000+people*10-i.used*1000),over=Math.max(0,sp-free),arch=Math.min(over,sp*old);
+  const free=people?Math.max(0,1000+people*10-i.used*1000):0,over=Math.max(0,sp-free),arch=Math.min(over,sp*old);
   const odFree=Math.max(0,i.odq-i.odused)*people;
-  const L={lic:all>0&&s+o>0?i.newlic*r.lic:0,spStore:(over-arch)*r.spExtra,spArch:arch*r.spArch,odStore:Math.max(0,od-odFree)*r.odExtra,mBack:i.spb?(sp+od)*r.spBack:0,azStore:0,azWr:0,azRd:0,azSnap:0,azMeta:0,azGeo:0,azBack:0,down:0,vpn:0,pe:0,sync:0};
+  const L={lic:all>0&&s+o>0?i.newlic*r.lic:0,spStore:(over-arch)*r.spExtra,spArch:arch*r.spArch,odStore:Math.max(0,od-odFree)*r.odExtra,mBack:i.spb?(sp+od)*(i.prot??100)/100*r.spBack:0,azStore:0,azWr:0,azRd:0,azSnap:0,azMeta:0,azGeo:0,azBack:0,down:0,vpn:0,pe:0,sync:0};
   if(az>1e-6){
     const part=az/all,down=i.down*1000*scale*part,chg=az*i.chg/100,g=i.tier==='grs';
     if(i.tier==='v2'||i.tier==='ssd'){ // reserved: no fees per read or write, and snapshots sit in the reserved space

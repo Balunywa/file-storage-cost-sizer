@@ -42,3 +42,5 @@ test('price updater waits and retries when told to slow down',async()=>{const u=
  await A.rejects(u.ask('x',async()=>({ok:false,status:404,headers:new Map()}),async()=>{}))});
 test('older backups add the changed files each month',()=>eq(T({keep:12},2)-T({},2),30000*.05*12*.041));
 test('SSD matches the Microsoft calculator: 256 GiB is $25.60 + $6.91 + $1.02',()=>eq(price({...base,tb:.256,tier:'ssd',chg:0},r,[0,0]).azStore,33.54,.03));
+test('no licenses means no free SharePoint space',()=>eq(price({...base,lic:0},r,[1,0]).free,0,0));
+test('matches Microsoft 365 Backup Pricing Calculator v1.2: 1,000 GB at 80% is $120, 500 GB at 100% is $75',()=>{eq(price({...base,tb:1,prot:80},r,[0,1]).mBack,120,1e-6);eq(price({...base,tb:.5,prot:100},r,[1,0]).mBack,75,1e-6)});

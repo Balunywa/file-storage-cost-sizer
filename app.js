@@ -10,9 +10,9 @@ const PATH=[['start','Start','What will your files cost in the cloud?','Compare 
 const EXTRA={questions:['Help','Short answers, each with a link to the Microsoft page behind it.'],prices:['Prices and assumptions','Every price in the estimate, where it came from, and what is left out.']};
 $('ol').innerHTML=PATH.map((t,k)=>`<li><button type="button" data-go="${t[0]}"><b>${k||''}</b><span>${t[1]}</span></button></li>`).join('');$('ol').querySelector('b').innerHTML=ic('check');
 [['xl','xl','Download Excel'],['pdf','pdf','Download PDF'],['copy','copy','Copy summary'],['link','link','Copy link'],['reset','reset','Start over']].forEach(b=>$(b[0]).innerHTML=ic(b[1])+b[2]);
-const F=['tb','pers','team','old','growth','lic','newlic','used','odq','odused','spb','azb','down','vpn','pe','tier','busy','wrm','rdm','chg','disc','keep','acc','sync','now','move'].map($);
+const F=['tb','pers','team','old','growth','lic','newlic','used','odq','odused','spb','prot','azb','down','vpn','pe','tier','busy','wrm','rdm','chg','disc','keep','acc','sync','now','move','every'].map($);
 $('rg').innerHTML=RATES.map(r=>`<label class="f">${r[1]}<small>${r[3]?`<a href="${r[3]}" target="_blank" rel="noopener">${r[4]}</a>`:r[4]}</small><div class="box"><span>$</span><input id="p-${r[0]}" type="number" inputmode="decimal" min="0" step="any" value="${r[2]}"></div></label>`).join('');
-const NOTES=['These are list prices. Enterprise agreement, partner and volume prices are not included, and neither are enterprise costs such as support plans, security tools, staff time and training.','Licenses you already have, and any SharePoint overage you already pay, are not counted. New licenses use the Business Basic price, which covers up to 300 people.','Typical use means about 333,000 writes and 333,000 reads per TB each month. That is our estimate, not a Microsoft figure. Your current server can tell you the real number. File details (metadata) are counted as 0.75% of file size.','OneDrive assumes files are spread evenly across people. Someone with far more files than others may need extra space sooner.','Old files use Azure\'s cool rate, and SharePoint\'s archive rate once your free space is full. Opening cool files again costs extra. Archived files must be brought back first.','Reserved storage uses Microsoft\'s suggested speed for the size, with files filling all the space.','Every download is priced at the first paid rate, so very large volumes may cost less.','Also not included: tax, restoring from backup, the write fees while you first copy files in, and running any servers you keep.','1 TB is counted as 1,000 GB. Microsoft counts slightly differently, so expect small differences.'];
+const NOTES=['These are list prices. Enterprise agreement, partner and volume prices are not included, and neither are enterprise costs such as support plans, security tools, staff time and training.','Licenses you already have, and any SharePoint overage you already pay, are not counted. New licenses use the Business Basic price, which covers up to 300 people.','Typical use means about 333,000 writes and 333,000 reads per TB each month. That is our estimate, not a Microsoft figure. Your current server can tell you the real number. File details (metadata) are counted as 0.75% of file size.','Microsoft 365 backup is priced for the files you move. Files already in SharePoint or OneDrive, and files in the recycle bins, cost the same per GB and are extra if you protect them too.','OneDrive assumes files are spread evenly across people. Someone with far more files than others may need extra space sooner.','Old files use Azure\'s cool rate, and SharePoint\'s archive rate once your free space is full. Opening cool files again costs extra. Archived files must be brought back first.','Reserved storage uses Microsoft\'s suggested speed for the size, with files filling all the space.','Every download is priced at the first paid rate, so very large volumes may cost less.','Also not included: tax, restoring from backup, the write fees while you first copy files in, and running any servers you keep.','1 TB is counted as 1,000 GB. Microsoft counts slightly differently, so expect small differences.'];
 $('notes').innerHTML=NOTES.map(n=>`<li>${n}</li>`).join('');
 $('fit').innerHTML=[[0,'Files a team works on together',['Several people edit the same document','Works in Teams, Office and the browser','Everyone shares one pool of space','Apps that need a shared drive may not work']],[1,'One person\'s own files',['Each person gets their own space','Good for home folders','Not a shared drive','After someone leaves, files are archived or deleted at 93 days']],[2,'Apps and shared drives',['Works like the S: drive you have today','Good for app data, scans and large media','No editing together in a browser','Offices usually need a VPN']],[3,'Most companies',['Puts each file where it works best','Uses space you already pay for first','Two or three places to look after, not one']]].map(f=>`<div class="card"><header>${badge(f[0])}<div><h2 style="margin:0">${N[f[0]]}</h2><span class="m">${f[1]}</span></div></header><ul>${f[2].map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('');
 const LN='https://learn.microsoft.com/en-us/';
@@ -42,6 +42,7 @@ const TIP={
  odq:['The space each person gets for their own files. It is separate from the shared SharePoint pool.'],
  odused:['A rough average is fine. It comes off each person\'s own space.'],
  spb:['A separate, paid copy you can go back to. It covers every file, not just the extra ones.','You can restore a single file from the last 14 days. For anything older, you restore the whole site.'],
+ prot:['Microsoft charges $0.15 for each GB you protect. If some files do not need a backup, lower this.'],
  azb:['A separate copy kept in a vault. Snapshots alone are not enough, because they sit next to the files.','A second region protects you if a whole Azure location fails, and costs more.'],
  busy:['Pay-as-you-go charges a tiny fee for each read, write and folder listing. Microsoft calls these transactions.','Your file server\'s performance reports can show the real number.'],
  chg:['Azure keeps the old version of changed files as snapshots, so you can go back. More change means more space.'],
@@ -65,7 +66,7 @@ const ROWS=[['New licenses','lic'],['Extra SharePoint space','spStore'],['ShareP
 let rep={},checked='December 22, 2026';
 const best=O=>{const[t,p]=O[3],z=Math.max(0,1-t-p),mix=[t,p,z].filter(x=>x>1e-4).length>1;return mix?3:t>.99?0:p>.99?1:2};
 function whatifs(i,r,k){ // each case is run through the same maths as the main result
- const now=price(i,r,options(i)[k]).total,size=f=>({tb:+(i.tb*f).toFixed(3),down:+(i.down*f).toFixed(3)}),c=[
+ const now=price(i,r,options(i)[k]).total,size=f=>({tb:+(i.tb*f).toFixed(3),down:+(i.down*f).toFixed(3),...(i.busy==='own'?{wrm:+(i.wrm*f).toFixed(3),rdm:+(i.rdm*f).toFixed(3)}:{})}),c=[
  ['Your files grow by 20%',size(1.2)],['Your files double',size(2)],
  ['SharePoint has no free space left',{used:+(1+(i.lic+i.newlic)*.01).toFixed(2)}],
  ['You clean out 20% of files first',size(.8)],
@@ -75,41 +76,49 @@ function whatifs(i,r,k){ // each case is run through the same maths as the main 
  ...(i.busy===1&&(i.tier==='hot'||i.tier==='grs')?[['Apps read and write four times as much',{busy:4}]]:[]),
  ['Offices open twice as many files from Azure',{down:i.down*2}],
  ...(i.azb!=='none'&&i.keep===0?[['You keep 12 months of older Azure backups',{keep:12}]]:[]),
- [i.spb?'Another tool backs up SharePoint and OneDrive':'You add Microsoft 365 Backup',{spb:!i.spb}],
+ ...(i.spb&&!i.prot?[]:[[i.spb?'Another tool backs up SharePoint and OneDrive':'You add Microsoft 365 Backup',{spb:!i.spb}]]),
  [i.azb==='none'?'You add Azure backup':'You skip Azure backup',{azb:i.azb==='none'?'lrs':'none'}]];
  return c.map(([n,x])=>{const j={...i,...x},t=price(j,r,options(j)[k]).total;return{n,x,t,d:t-now}}).filter(w=>Math.abs(w.d)>.5);
 }
+// Which steps and options matter for these files. SharePoint and OneDrive need at least one licensed person.
+function needs(i){const[t,p]=options(i)[3],z=1-t-p>1e-4;return{m365:t>1e-4||p>1e-4||i.every,azure:z||i.every}}
+const can=(i,o)=>i.lic+i.newlic>0||o[0]+o[1]<=1e-4;
+function shown(i){const O=options(i),[t,p]=O[3],pick=best(O),fits=[t>1e-4,p>1e-4,1-t-p>1e-4,pick===3];return ORDER.filter(k=>(fits[k]||i.every&&k<3)&&can(i,O[k]))}
+const guess=v=>v===''?'':String(+(v/15).toFixed(2));let lastTb='';
 function draw(){
- const[i,r]=read(),O=options(i),R=O.map(o=>price(i,r,o)),t=R.map(x=>x.total),gb=i.tb*1000,[ts,ps]=O[3],rest=Math.max(0,1-ts-ps),pick=best(O),mixed=pick===3,M=R[3];
+ const[i,r]=read(),O=options(i),R=O.map(o=>price(i,r,o)),t=R.map(x=>x.total),gb=i.tb*1000,[ts,ps]=O[3],rest=Math.max(0,1-ts-ps),pick=best(O),mixed=pick===3,M=R[3],SH=shown(i),ready=gb>0&&can(i,O[pick]),ms=SH.some(k=>k!==2),as=SH.some(k=>R[k].az>.5);
  // The suggestion puts files where they work. A cheaper choice is named, not hidden.
- let cheap=[0,2,3].reduce((a,b)=>t[b]<t[a]-.5?b:a,pick===1?3:pick);if(t[pick]-t[cheap]<.5)cheap=pick;
+ let cheap=[0,2,3].filter(k=>SH.includes(k)).reduce((a,b)=>t[b]<t[a]-.5?b:a,pick);if(t[pick]-t[cheap]<.5)cheap=pick;
  document.querySelectorAll('[data-for]').forEach(s=>s.value=num($(s.dataset.for)));
  $('split').innerHTML=[[ps,'od'],[ts,'sp'],[rest,'az']].map(x=>`<i style="width:${x[0]*100}%;background:var(--${x[1]})"></i>`).join('');
  const pc=x=>Math.round(x*1000)/10+'%';
  $('splitk').innerHTML=`<span><i style="background:var(--od)"></i>OneDrive ${pc(ps)}</span><span><i style="background:var(--sp)"></i>SharePoint ${pc(ts)}</span><span><i style="background:var(--az)"></i>Azure Files ${pc(rest)}</span>`+(i.pers+i.team>100?'<span>That was over 100%, so team files were reduced.</span>':'');
- const res=i.tier==='v2'||i.tier==='ssd';$('busy').disabled=res;$('disc').disabled=res;$('busynote').textContent=res?'Not used: this storage type has no fee per read or write.':'Azure charges a little each time a file is read or written.';$('own').hidden=i.busy!=='own'||res;
- let head='Enter how many TB you want to move',body='Go to Your files and add a size.';
- if(gb){head=mixed?`Suggested: a mix, about ${usd(t[3])} a month`:`Suggested: ${N[pick]}, about ${usd(t[pick])} a month`;body=(mixed?'It puts each file where it works best.':'It fits the files you described.')+(cheap!==pick?` ${cheap===3?'A mix':'All '+N[cheap]} would cost ${usd(t[pick]-t[cheap])} less a month, but `+(cheap===2?'people could not edit files together.':cheap===0?'apps that need a shared drive may not work.':'files would move away from where they fit best.'):' It also costs the least of the shared options.')}
- $('verdict').innerHTML=ic('check')+`<div><h2>${head}</h2><p>${body}</p></div>`;
+ const res=i.tier==='v2'||i.tier==='ssd';$('prot').disabled=!i.spb;$('busy').disabled=res;$('disc').disabled=res;$('busynote').textContent=res?'Not used: this storage type has no fee per read or write.':'Azure charges a little each time a file is read or written.';$('own').hidden=i.busy!=='own'||res;
+ let head='Enter how many TB you want to move',body='<button type="button" class="lnk" data-go="files">Add a size</button>';
+ if(gb&&!ready){head='Add your Microsoft 365 licenses';body=`You have ${[ts>0&&'team',ps>0&&'personal'].filter(Boolean).join(' and ')} files. ${[ts>0&&'SharePoint',ps>0&&'OneDrive'].filter(Boolean).join(' and ')} only work${ts>0&&ps>0?'':'s'} with licenses. <button type="button" class="lnk" data-go="m365">Add licenses</button> or <button type="button" class="lnk" data-go="files">change your files</button>`}
+ if(ready){head=mixed?`Suggested: a mix, about ${usd(t[3])} a month`:`Suggested: ${N[pick]}, about ${usd(t[pick])} a month`;body=(mixed?'It puts each file where it works best.':'It fits the files you described.')+(cheap!==pick?` ${cheap===3?'A mix':'All '+N[cheap]} would cost ${usd(t[pick]-t[cheap])} less a month, but `+(cheap===2?'people could not edit files together.':cheap===0?'apps that need a shared drive may not work.':'files would move away from where they fit best.'):SH.length<2?['',' They are all team files, so nothing else is needed.',' They are all personal files, so nothing else is needed.',' None are team or personal files, so nothing else is needed.'][[1,2,3][pick]]:pick===1?'':' It also costs the least of the shared options.')}
+ $('results').className=ready?'':'wait';$('verdict').className=ready?'bar':'bar w';$('everybox').hidden=!i.every&&[0,1,2].every(k=>SH.includes(k));$('spare').hidden=!(ts+ps>1e-4);rail(i);lastTb=$('tb').value;
+ $('verdict').innerHTML=ic(ready?'check':'edit')+`<div><h2>${head}</h2><p>${body}</p></div>`;
  const why=['For team files. Apps that need a shared drive may not work.','For personal files only. Not a shared drive.','For apps and shared drives. No editing together.',[[M.od,'OneDrive'],[M.sp,'SharePoint'],[M.az,'Azure Files']].filter(x=>x[0]>.5).map(x=>`${tb(x[0])} in ${x[1]}`).join(', ')||'Each file where it works best'];
- $('cards').innerHTML=ORDER.map(k=>`<article class="o${k===pick&&gb?' best':''}"><header>${badge(k)}<h3>${k===3?'Mix':'All '+N[k]}</h3></header><div class="v n">${usd(t[k])}</div><span class="m n">a month${gb?`<br>$${(t[k]/gb).toFixed(2)} per GB`:''}</span><p>${why[k]}</p>${i.now?`<p><strong>${t[k]<=i.now?usd(i.now-t[k])+' less':usd(t[k]-i.now)+' more'}</strong> than today</p>`:''}${gb&&(k===pick||k===cheap)?`<div class="tag">${k===pick?'<span>Suggested</span>':'<span class="lo">Lowest shared option</span>'}</div>`:''}</article>`).join('');
+ $('cards').innerHTML=SH.map(k=>`<article class="o${k===pick&&gb?' best':''}"><header>${badge(k)}<h3>${k===3?'Mix':'All '+N[k]}</h3></header><div class="v n">${usd(t[k])}</div><span class="m n">a month${gb?`<br>$${(t[k]/gb).toFixed(2)} per GB`:''}</span><p>${why[k]}</p>${i.now?`<p><strong>${t[k]<=i.now?usd(i.now-t[k])+' less':usd(t[k]-i.now)+' more'}</strong> than today</p>`:''}${gb&&(k===pick||k===cheap&&SH.length>1)?`<div class="tag">${k===pick?'<span>Suggested</span>':'<span class="lo">Lowest shared option</span>'}</div>`:''}</article>`).join('');
  const w=[];
  if(M.sp>M.free+.01)w.push(`Your team files need ${tb(M.sp-M.free)} more SharePoint space than you have free. The extra is in the price.`);
  if(M.od>M.odFree+.01)w.push('Personal files are bigger than the OneDrive space your people have. The extra is in the price.');
- if((ps>0||ts>0)&&!M.people)w.push('SharePoint and OneDrive need Microsoft 365 licenses. Add your license count.');
- if(i.newlic>300)w.push('The $7 Business Basic plan stops at 300 people. Larger companies need an Enterprise plan, so change the license price under Prices.');
- if(!i.spb&&gb)w.push('SharePoint and OneDrive backup is off, so those totals leave it out.');
- if(i.azb==='none'&&gb)w.push('Azure backup is off, so those totals leave it out.');
+ if(i.every&&!M.people)w.push('SharePoint and OneDrive are left out of the comparison because you entered no Microsoft 365 licenses.');
+ if(ms&&i.newlic>300)w.push('The $7 Business Basic plan stops at 300 people. Larger companies need an Enterprise plan, so change the license price under Prices.');
+ if(!i.spb&&ms)w.push('SharePoint and OneDrive backup is off, so those totals leave it out.');
+ if(as&&i.old>0&&i.tier!=='hot')w.push('The cheaper price for old Azure files only works with pay-as-you-go in one region, so it is not used here.');
+ if(i.azb==='none'&&as)w.push('Azure backup is off, so those totals leave it out.');
  $('warn').hidden=!w.length;$('warn').innerHTML=ic('warn')+`<ul>${w.map(x=>`<li>${x}</li>`).join('')}</ul>`;
- const mx=Math.max(...t)||1,G=R.map(x=>[x.lic+x.spStore+x.spArch+x.odStore+x.azStore,x.use+x.net,x.mBack+x.azBack]);
- $('bars').innerHTML=ORDER.map(k=>`<div class="h"><span>${N[k]}</span><div role="img" aria-label="Storage and licenses ${usd(G[k][0])}, usage and network ${usd(G[k][1])}, backup ${usd(G[k][2])}">${['c1','c2','c3'].map((c,j)=>`<i style="width:${G[k][j]/mx*100}%;background:var(--${c})" title="${usd(G[k][j])}"></i>`).join('')}</div><b class="n">${usd(t[k])}</b></div>`).join('');
+ const mx=Math.max(...SH.map(k=>t[k]))||1,G=R.map(x=>[x.lic+x.spStore+x.spArch+x.odStore+x.azStore,x.use+x.net,x.mBack+x.azBack]);
+ $('bars').innerHTML=SH.map(k=>`<div class="h"><span>${N[k]}</span><div role="img" aria-label="Storage and licenses ${usd(G[k][0])}, usage and network ${usd(G[k][1])}, backup ${usd(G[k][2])}">${['c1','c2','c3'].map((c,j)=>`<i style="width:${G[k][j]/mx*100}%;background:var(--${c})" title="${usd(G[k][j])}"></i>`).join('')}</div><b class="n">${usd(t[k])}</b></div>`).join('');
  const meter=(n,need,free,c,note)=>`<div class="meter"><p><span>${n}</span><span class="n">${tb(need)} of ${tb(free)}</span></p><div><i style="width:${free?Math.min(100,need/free*100):need?100:0}%;background:var(--${need>free+.01?'warn':c})"></i></div><span class="m">${need>free+.01?'Over by '+tb(need-free)+'. ':''}${note}</span></div>`;
  $('meters').innerHTML=meter('SharePoint',M.sp,M.free,'sp','Shared by the whole company.')+meter('OneDrive',M.od,M.odFree,'od',`Split across ${M.people.toLocaleString('en-US')} people.`);
- const th=ORDER.map(k=>`<th>${['Share&shy;Point','One&shy;Drive','Azure Files','Mix'][k]}</th>`).join('');$('lh').innerHTML='<th>Cost</th>'+th;$('fh').innerHTML='<th>Period</th>'+th;
- const td=f=>ORDER.map(k=>`<td>${usd(f(k))}</td>`).join(''),rows=ROWS.filter(x=>R.some(y=>y[x[1]]>.005));
+ const th=SH.map(k=>`<th>${['Share&shy;Point','One&shy;Drive','Azure Files','Mix'][k]}</th>`).join('');$('lh').innerHTML='<th>Cost</th>'+th;$('fh').innerHTML='<th>Period</th>'+th;
+ const td=f=>SH.map(k=>`<td>${usd(f(k))}</td>`).join(''),rows=ROWS.filter(x=>SH.some(k=>R[k][x[1]]>.005));
  $('lines').innerHTML=rows.map(([n,k])=>`<tr><td>${n}</td>${td(o=>R[o][k])}</tr>`).join('')+`<tr class="sum"><td>Total</td>${td(o=>t[o])}</tr>`;
  const months=Array.from({length:36},(_,m)=>O.map(o=>price(i,r,o,(1+i.growth/100)**(m/12)).total)),yr=(k,y)=>months.slice(y*12,y*12+12).reduce((a,b)=>a+b[k],0)+(y?0:i.move*i.tb),tot=k=>yr(k,0)+yr(k,1)+yr(k,2);
- $('fk').innerHTML=ORDER.map(k=>`<span><i style="background:var(--${COL[k]})"></i>${N[k]}</span>`).join('');
+ $('fk').innerHTML=SH.map(k=>`<span><i style="background:var(--${COL[k]})"></i>${N[k]}</span>`).join('');
  $('fc').innerHTML=[0,1,2].map(y=>`<tr><td>Year ${y+1}</td>${td(k=>yr(k,y))}</tr>`).join('')+`<tr class="sum"><td>3 years</td>${td(tot)}</tr>`+(i.now?`<tr><td>Saving against today</td>${td(k=>i.now*36-tot(k))}</tr>`:'');
  const wi=whatifs(i,r,pick);
  $('wn').textContent=`Compared with your suggested option, ${mixed?'the mix':N[pick]}, at ${usd(t[pick])} a month.`;
@@ -119,52 +128,64 @@ function draw(){
  const fz=(mixed?R[3]:R[2]),FE=[['Space','azStore','What you store, per GB'],['Writes and folder listings','azWr','Each time a file is saved or a folder opened'],['Reads','azRd','Each time a file is opened'],['Snapshots','azSnap','Older copies of changed files'],['File details','azMeta','Names, dates and permissions'],['Second-region copying','azGeo','Sending changes to the other region'],['Backup','azBack','A separate copy, plus a monthly fee'],['Downloads','down','Data leaving Azure to your offices'],['VPN','vpn','The secure link to your office'],['Private link','pe','Keeps traffic off the public internet'],['File Sync','sync','Extra servers with local copies']];
  $('feen').textContent=fz.az>.5?`For the ${tb(fz.az)} that would go to Azure Files${mixed?' in the mix':''}. Per month.`:'None of your files would go to Azure Files.';
  $('fees').innerHTML=(fz.az>.5?FE:[]).map(f=>`<tr${fz[f[1]]?'':' class="off"'}><td>${f[0]}<small>${f[2]}</small></td><td>${usd(fz[f[1]])}</td></tr>`).join('')+(fz.az>.5?`<tr class="sum"><td>Azure Files total</td><td>${usd(FE.reduce((a,f)=>a+fz[f[1]],0))}</td></tr>`:'');
- $('side').innerHTML=`<h2>Your estimate so far</h2>${gb?`<p class="m">${mixed?'Suggested: a mix':'Suggested: '+N[pick]}</p><div class="v n">${usd(t[pick])}</div><p class="m">a month</p>`:'<p class="m">Add a size to see a price.</p>'}${ORDER.filter(k=>k!==pick).map(k=>`<p class="ln"><span>${k===3?'Mix':'All '+N[k]}</span><b class="n">${usd(t[k])}</b></p>`).join('')}`;
- $('run').innerHTML=gb?`<small>Estimate so far</small><b class="n">${usd(t[pick])} a month</b>`:'';
+ $('side').innerHTML=`<h2>Your estimate so far</h2>${ready?`<p class="m">${mixed?'Suggested: a mix':'Suggested: '+N[pick]}</p><div class="v n">${usd(t[pick])}</div><p class="m">a month</p>`:`<p class="m">${gb?'Add your licenses to see a price.':'Add a size to see a price.'}</p>`}${(ready?SH:[]).filter(k=>k!==pick).map(k=>`<p class="ln"><span>${k===3?'Mix':'All '+N[k]}</span><b class="n">${usd(t[k])}</b></p>`).join('')}`;
+ $('run').innerHTML=ready?`<small>Estimate so far</small><b class="n">${usd(t[pick])} a month</b>`:'';
  const hit=F.every(f=>String(get(f))===String(D[f.id]))?0:-1;
- $('sample').hidden=hit<0;$('sample').innerHTML=ic('edit')+`<div><h2>These are example numbers</h2><p>This is a made-up company with 30 TB and 500 people. <button type="button" class="lnk" data-go="files">Use my own numbers</button></p></div>`;
- rep={i,r,R,t,sample:hit>=0,pg:perGB(r),N,ORDER,G,pick,head,body,why,warn:w,rows,months,yr,tot,wi,notes:NOTES,checked,rates:RATES.map(x=>[x[1],r[x[0]],x[4],x[3]]),company:$('co').value.trim(),
-  inputs:F.filter(e=>(e.id!=='wrm'&&e.id!=='rdm')||i.busy==='own').map(e=>{const l=e.closest('label'),c=l.cloneNode(true);c.querySelectorAll('small,.box').forEach(x=>x.remove());const u=[...l.querySelectorAll('.box span')].map(x=>x.textContent).map(x=>x==='$'?'US dollars':x).join(' ');return[c.textContent.trim(),e.type==='checkbox'?(e.checked?'Yes':'No'):e.tagName==='SELECT'?e.selectedOptions[0].textContent:num(e),u]})};
+ $('sample').hidden=hit<0;$('mine').textContent=gb&&hit<0?'Change my numbers':'Start with my numbers';$('demo').textContent=gb&&hit<0?'See my results':'Show me an example';$('sample').innerHTML=ic('edit')+`<div><h2>These are example numbers</h2><p>This is a made-up company with 30 TB and 500 people. <button type="button" class="lnk" data-mine>Use my own numbers</button></p></div>`;
+ rep={i,r,R,t,sample:hit>=0,pg:perGB(r),N,ORDER:SH,G,pick,head,body,why,warn:w,rows,months,yr,tot,wi,ready,notes:NOTES,checked,rates:RATES.map(x=>[x[1],r[x[0]],x[4],x[3]]),company:$('co').value.trim(),
+  inputs:F.filter(e=>e.id!=='every'&&(needs(i).m365||!$('m365').contains(e))&&(needs(i).azure||!$('azure').contains(e))&&(e.id!=='wrm'&&e.id!=='rdm')||i.busy==='own').map(e=>{const l=e.closest('label'),c=l.cloneNode(true);c.querySelectorAll('small,.box').forEach(x=>x.remove());const u=[...l.querySelectorAll('.box span')].map(x=>x.textContent).map(x=>x==='$'?'US dollars':x).join(' ');return[c.textContent.trim(),e.type==='checkbox'?(e.checked?'Yes':'No'):e.tagName==='SELECT'?e.selectedOptions[0].textContent:num(e),u]})};
  chart();
  if(pages){const q=new URLSearchParams();ALL.forEach(e=>{if(String(get(e))!==String(D[e.id]))q.set(e.id,get(e))});try{history.replaceState(history.state,'',q.size?'#'+q:location.pathname)}catch{}}
  window.claude?.hot?.snapshot?.(()=>Object.fromEntries(ALL.map(e=>[e.id,get(e)])));
 }
 function chart(){
- const s=$('line');if(!s.clientWidth||!rep.months)return;const W=s.clientWidth,H=300,L=58,B=28,T=12,mx=Math.max(1,...rep.months.flat()),p=10**Math.floor(Math.log10(mx)),step=[.2,.25,.5,1,2,2.5].map(x=>x*p).find(x=>mx/x<=5)||p*2,top=Math.ceil(mx/step)*step,x=m=>L+(W-L-12)*m/35,y=v=>T+(H-T-B)*(1-v/top);
+ const s=$('line');if(!s.clientWidth||!rep.months)return;const W=s.clientWidth,H=300,L=58,B=28,T=12,mx=Math.max(1,...rep.months.flatMap(v=>rep.ORDER.map(k=>v[k]))),p=10**Math.floor(Math.log10(mx)),step=[.2,.25,.5,1,2,2.5].map(x=>x*p).find(x=>mx/x<=5)||p*2,top=Math.ceil(mx/step)*step,x=m=>L+(W-L-12)*m/35,y=v=>T+(H-T-B)*(1-v/top);
  let h='';for(let v=0;v<=top+1e-6;v+=step)h+=`<line x1="${L}" x2="${W-12}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${usd(v)}</text>`;
  [0,11,23,35].forEach(m=>h+=`<text x="${x(m)}" y="${H-8}" text-anchor="${m===0?'start':m===35?'end':'middle'}">${m?m+1:'Month 1'}</text>`);
- h+=ORDER.slice().reverse().map(k=>`<polyline fill="none" stroke="var(--${COL[k]})" stroke-width="${k===rep.pick?3.5:2}" points="${rep.months.map((v,m)=>x(m).toFixed(1)+','+y(v[k]).toFixed(1)).join(' ')}"/>`).join('');
+ h+=rep.ORDER.slice().reverse().map(k=>`<polyline fill="none" stroke="var(--${COL[k]})" stroke-width="${k===rep.pick?3.5:2}" points="${rep.months.map((v,m)=>x(m).toFixed(1)+','+y(v[k]).toFixed(1)).join(' ')}"/>`).join('');
  s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.innerHTML=h;
 }
 let here='start',last='start';
+const steps=(i=read()[0])=>{const n=needs(i);return PATH.map(x=>x[0]).filter(p=>!(p in n)||n[p])};
+function rail(i){ // only the steps that matter for these files, numbered in order
+ const S=steps(i),at=S.indexOf(here),k=PATH.findIndex(x=>x[0]===here),form=k>0&&k<4;
+ document.querySelectorAll('#ol button').forEach((b,j)=>{const p=PATH[j][0],n=S.indexOf(p);b.parentNode.hidden=n<0;if(j)b.firstChild.textContent=n;b.parentNode.className=j===k?'on':k>j?'done':'';j===k?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current')});
+ $('now1').textContent=form?`Step ${Math.max(1,at)} of ${S.length-2}: ${PATH[k][1]}`:'Results';$('prog').firstChild.style.width=(k===4?100:Math.max(1,at)/(S.length-1)*100)+'%';
+ const op=options(i);$('next').disabled=k===4&&!(i.tb>0&&can(i,op[best(op)]));const nx=S[at+1],lab=k===0?'Work out my cost':k===4?'Download PDF':nx==='results'?'See my results':`Next<span class="lg">: ${nx?PATH.find(x=>x[0]===nx)[1]:''}</span>`;if($('next').dataset.l!==lab){$('next').dataset.l=lab;$('next').innerHTML=lab} // redrawing the button mid-click would lose the click
+}
 function show(p,push=true){
  const k=PATH.findIndex(x=>x[0]===p),x=k<0?EXTRA[p]:PATH[k].slice(2);if(k>=0)last=p;here=p;
  [...PATH.map(t=>t[0]),'questions','prices'].forEach(id=>$(id).hidden=id!==p);
  const form=k>0&&k<4;$('inputs').hidden=k<1;document.querySelector('.split2').hidden=!form;
  $('title').textContent=x[0];$('sub').textContent=x[1];
- document.querySelectorAll('#ol button').forEach((b,j)=>{b.parentNode.className=j===k?'on':k>j?'done':'';j===k?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current')});
- $('steps').hidden=k<1;$('now1').textContent=form?`Step ${k} of 3: ${PATH[k][1]}`:'Results';$('prog').firstChild.style.width=Math.min(100,k/4*100)+'%';
+ $('steps').hidden=k<1;rail(read()[0]);
  $('foot').className=k===0?'home':'';$('back').hidden=k===0;$('run').hidden=!form;$('back').textContent=k<0?'Back to '+PATH.find(t=>t[0]===last)[1].toLowerCase().replace('microsoft','Microsoft').replace('azure files','Azure Files'):k===4?'Change my numbers':'Back';
- $('next').hidden=k<0||k===4&&!pages;$('next').innerHTML=k===0?'Work out my cost':k===4?'Download PDF':k===3?'See my results':`Next<span class="lg">: ${PATH[k+1][1]}</span>`;
+ $('next').hidden=k<0||k===4&&!pages;$('tberr').textContent='';
  if(push){try{history.pushState({p},'',location.href)}catch{}scrollTo(0,0);$('title').focus({preventScroll:true})}chart();
 }
-const go=d=>{const k=PATH.findIndex(x=>x[0]===here);show(k<0?last:here==='results'&&d<0?'files':PATH[k+d][0])};
-$('next').onclick=()=>here==='results'?$('pdf').click():go(1);$('back').onclick=()=>go(-1);$('home').onclick=()=>show('start');
+const go=d=>{const S=steps(),k=S.indexOf(here);if(here==='files'&&d>0&&!num($('tb'))){$('tberr').textContent='Enter a size first. A rough guess is fine.';$('tb').focus();return}
+ show(PATH.every(x=>x[0]!==here)?last:here==='results'&&d<0?'files':k<0?(d<0?'files':'results'):S[k+d])};
+// The example is only an example: your own numbers start empty, so nothing made-up stays in your estimate.
+const BLANK=['tb','pers','team','growth','lic','down','wrm','rdm'],isDemo=()=>F.every(f=>String(get(f))===String(D[f.id])),fill=()=>F.forEach(e=>set(e,D[e.id])),clear=()=>{fill();BLANK.forEach(k=>$(k).value='')};
+const mine=()=>{if(isDemo())clear();draw();show('files')};$('mine').onclick=mine;$('sample').addEventListener('click',e=>{if(e.target.closest('[data-mine]'))mine()});
+$('demo').onclick=()=>{if(!num($('tb')))fill();draw();show('results')};
+$('next').onclick=()=>here==='results'?$('pdf').click():here==='start'?mine():go(1);$('back').onclick=()=>go(-1);$('home').onclick=()=>show('start');
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)show(b.dataset.go)});
 addEventListener('popstate',e=>{show(e.state?.p||'start',false);scrollTo(0,0)});
 $('inputs').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input')&&here!=='results'){e.preventDefault();e.target.blur();go(1)}});
 $('df').addEventListener('toggle',chart);new ResizeObserver(chart).observe($('view'));
 let tm;const say=t=>{$('msg').textContent=t;clearTimeout(tm);tm=setTimeout(()=>$('msg').textContent='',6000)},copy=async(t,ok)=>{try{await navigator.clipboard.writeText(t);say(ok)}catch{say('Your browser blocked copying.')}};
-$('copy').onclick=()=>copy(`${rep.sample?'EXAMPLE NUMBERS, not your company\n':''}Cost per GB, per month (storage + backup)\n${rep.pg.map(x=>`${x.name}: $${x.both.toFixed(2)}`).join('\n')}\n\n${rep.head}\n${rep.body}\n\n`+ORDER.map(k=>`${N[k]}: ${usd(rep.t[k])} a month, ${usd(rep.tot(k))} over 3 years`).join('\n')+`\n\nMix: ${rep.why[3]}\n${rep.warn.length?'Notes: '+rep.warn.join(' ')+'\n':''}Estimate only for ${rep.i.tb} TB, from US list prices. Not a quote. Enterprise agreement pricing and enterprise costs are not included.`,'Summary copied');
+$('copy').onclick=()=>copy(`${rep.sample?'EXAMPLE NUMBERS, not your company\n':''}Cost per GB, per month (storage + backup)\n${rep.pg.map(x=>`${x.name}: $${x.both.toFixed(2)}`).join('\n')}\n\n${rep.head}\n${rep.body}\n\n`+rep.ORDER.map(k=>`${N[k]}: ${usd(rep.t[k])} a month, ${usd(rep.tot(k))} over 3 years`).join('\n')+`\n\n${rep.pick===3?`Mix: ${rep.why[3]}\n`:''}${rep.warn.length?'Notes: '+rep.warn.join(' ')+'\n':''}Estimate only for ${rep.i.tb} TB, from US list prices. Not a quote. Enterprise agreement pricing and enterprise costs are not included.`,'Summary copied');
 $('link').hidden=!pages;$('link').onclick=()=>copy(location.href,'Link copied. It holds the numbers you typed.');
-$('reset').onclick=()=>{ALL.forEach(e=>set(e,D[e.id]));$('co').value='';draw();show('files')};
+$('reset').onclick=()=>{ALL.forEach(e=>set(e,D[e.id]));clear();$('co').value='';draw();show('files')};
 const out=(id,fn,name)=>$(id).onclick=async()=>{const b=$(id);b.disabled=true;say(`Making your ${name} file`);try{await fn(rep);say(`${name} file ready`)}catch(e){console.error(e);say(`Could not make the ${name} file. Please try again.`)}b.disabled=false};
 out('xl',exportExcel,'Excel');out('pdf',exportPdf,'PDF');if(!pages){$('xl').hidden=$('pdf').hidden=true;$('copy').classList.add('p')}
 $('wi').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;const x=rep.wi[b.dataset.w];Object.entries(x.x).forEach(([k,v])=>set($(k),v));draw();show('results');say('Applied: '+x.n)};
 document.querySelectorAll('[data-for]').forEach(s=>s.oninput=()=>{const o=s.dataset.for==='pers'?'team':'pers';$(s.dataset.for).value=s.value;if(+s.value+num($(o))>100)$(o).value=100-s.value;draw()});
+$('tb').addEventListener('input',()=>{$('tberr').textContent='';if($('down').value===guess(lastTb))$('down').value=guess($('tb').value)});
 $('inputs').onsubmit=e=>e.preventDefault();[...ALL,$('co')].forEach(e=>e.addEventListener('input',draw));
-ALL.forEach(e=>{if(e.type==='number')e.addEventListener('change',()=>{e.value=num(e);draw()})});
-const start=d=>{const h=pages?Object.fromEntries(new URLSearchParams(location.hash.slice(1))):{},s={...(d||{}),...h};ALL.forEach(e=>{if(e.id in s)set(e,s[e.id]);if(e.tagName==='SELECT'&&e.selectedIndex<0)e.value=D[e.id]});draw();show(ALL.some(e=>e.id in h)?'results':'start',false)};
+ALL.forEach(e=>{if(e.type==='number')e.addEventListener('change',()=>{if(e.value!=='')e.value=num(e);draw()})});
+const start=d=>{const h=pages?Object.fromEntries(new URLSearchParams(location.hash.slice(1))):{},s={...(d||{}),...h};ALL.forEach(e=>{if(e.id in s)set(e,s[e.id]);if(e.tagName==='SELECT'&&e.selectedIndex<0)e.value=D[e.id]});draw();show(!ALL.some(e=>e.id in h)?'start':num($('tb'))?'results':'files',false)};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 // Newer Azure prices, if the weekly update has saved any. The page works without them.
 (async()=>{const own=location.hostname.endsWith('.github.io')?`https://raw.githubusercontent.com/${location.hostname.split('.')[0]}/${location.pathname.split('/')[1]}/main/prices.json`:null;
