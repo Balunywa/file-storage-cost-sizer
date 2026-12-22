@@ -26,12 +26,19 @@ export function check(key,before,after){ // a big jump is more likely a mistake 
   if(before&&Math.abs(after/before-1)>.5)throw new Error(`${key} moved from ${before} to ${after}. Check it by hand.`);
   return after;
 }
+const wait=ms=>new Promise(ok=>setTimeout(ok,ms));
+export async function ask(url,get=fetch,pause=wait){ // the list limits how fast it can be read, so slow down and try again
+  for(let n=1;;n++){
+    const r=await get(url);if(r.ok)return r;
+    if(n===6||(r.status!==429&&r.status<500))throw new Error(`Price list answered ${r.status}`);
+    await pause(Math.min(60,+r.headers.get('retry-after')||5*2**n)*1000);
+  }
+}
 async function main(){
   const file=new URL('../prices.json',import.meta.url),old=JSON.parse(readFileSync(file,'utf8')),rates={};
   for(const [key,m] of Object.entries(METERS)){
     const q=`armRegionName eq '${old.region}' and ${m[0]} eq '${m[1]}' and meterName eq '${m[2]}' and priceType eq 'Consumption'`;
-    const r=await fetch('https://prices.azure.com/api/retail/prices?$filter='+encodeURIComponent(q));
-    if(!r.ok)throw new Error(`Price list answered ${r.status}`);
+    const r=await ask('https://prices.azure.com/api/retail/prices?$filter='+encodeURIComponent(q));await wait(2000);
     rates[key]=check(key,old.rates[key],pick((await r.json()).Items,m,old.region));
   }
   writeFileSync(file,JSON.stringify({checked:new Date().toISOString().slice(0,10),region:old.region,rates},null,2)+'\n');
