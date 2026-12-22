@@ -15,31 +15,44 @@ const RATES=[
 ['ssd','SSD space, per GB',.1001,LUC,'Third party, confirm'],
 ['ssdio','SSD speed, per IOPS over 3,000',.0271,LUC,'Third party, confirm'],
 ['ssdtp','SSD speed, per MiB/s over 100',.0395,LUC,'Third party, confirm'],
-['use','Read, write and snapshot allowance, per TB',4,'','Our estimate'],
+['wr','Azure writes and folder listings, per 10,000',.065,AZF,FEED],
+['rd','Azure reads and other actions, per 10,000',.0052,AZF,FEED],
+['wrG','Azure writes with a second region, per 10,000',.13,AZF,FEED],
+['meta','Azure file details (metadata), per GB',.0297,AZF,FEED],
+['metaG','File details with a second region, per GB',.0655,AZF,FEED],
+['geo','Copying changes to a second region, per GB',.02,'https://azure.microsoft.com/en-in/pricing/details/data-transfers/','Microsoft'],
 ['azBack','Azure backup, per GB',.041,AZB,FEED],
 ['azBackG','Azure backup in a second region, per GB',.076,AZB,FEED],
 ['azFee','Azure backup fee, per storage account over 1 TB',10,AZB,FEED],
 ['egress','Data leaving Azure, per GB after 100 GB',.087,'https://azure.microsoft.com/en-us/pricing/details/bandwidth/','Microsoft'],
 ['vpn','VPN gateway (VpnGw1AZ), per month',153.3,'https://azure.microsoft.com/en-us/pricing/details/vpn-gateway/',FEED],
+['pe','Private link, per month',7.3,'https://azure.microsoft.com/en-us/pricing/details/private-link/','Confirm in Azure calculator'],
+['peGb','Private link, per GB moved',.01,'https://azure.microsoft.com/en-us/pricing/details/private-link/','Confirm in Azure calculator'],
 ['sync','File Sync, per extra server',5,'https://learn.microsoft.com/en-us/answers/a/1185741','Microsoft forum, confirm']];
+const TYPICAL=1/3,META=.0075; // our estimates: million writes (and reads) per TB a month, and file details as a share of size
 // The four options, as the share of files that goes to [SharePoint, OneDrive]. The rest goes to Azure Files.
 function options(i){const p=Math.min(100,i.pers)/100,t=Math.min(1-p,i.team/100);return[[1,0],[0,1],[0,0],[t,p]]}
 function price(i,r,[s,o],scale=1){
   const all=i.tb*1000*scale,sp=all*s,od=all*o,az=Math.max(0,all-sp-od),old=i.old/100,people=i.lic+i.newlic;
   const free=Math.max(0,1000+people*10-i.used*1000),over=Math.max(0,sp-free),arch=Math.min(over,sp*old);
   const odFree=Math.max(0,i.odq-i.odused)*people;
-  const L={lic:all>0&&s+o>0?i.newlic*r.lic:0,spStore:(over-arch)*r.spExtra,spArch:arch*r.spArch,odStore:Math.max(0,od-odFree)*r.odExtra,azStore:0,use:0,net:0,mBack:i.spb?(sp+od)*r.spBack:0,azBack:0};
+  const L={lic:all>0&&s+o>0?i.newlic*r.lic:0,spStore:(over-arch)*r.spExtra,spArch:arch*r.spArch,odStore:Math.max(0,od-odFree)*r.odExtra,mBack:i.spb?(sp+od)*r.spBack:0,azStore:0,azWr:0,azRd:0,azSnap:0,azMeta:0,azGeo:0,azBack:0,down:0,vpn:0,pe:0,sync:0};
   if(az>1e-6){
-    const down=i.down*1000*scale*az/all,res=i.tier==='v2'||i.tier==='ssd';
-    if(i.tier==='v2')L.azStore=az*r.v2+Math.min(1000+Math.ceil(.2*az),50000)*r.v2io+Math.min(60+Math.ceil(.02*az),5120)*r.v2tp;
-    else if(i.tier==='ssd')L.azStore=az*r.ssd+Math.min(az,99400)*r.ssdio+Math.min(.1*az,10240)*r.ssdtp;
-    else L.azStore=(i.tier==='grs'?az*r.grs:az*(1-old)*r.hot+az*old*r.cool)*(1-i.disc/100);
-    if(!res)L.use=az/1000*r.use*i.busy*(i.tier==='grs'?2:1); // writes cost twice as much with a second region
-    L.net=Math.max(0,down-100)*r.egress+(i.vpn?r.vpn:0)+Math.max(0,i.sync-1)*r.sync;
-    if(i.azb!=='none'){const a=az/i.acc,part=a>=1000?1:a>=100?.6:a>=10?.3:.1;L.azBack=az*(i.azb==='grs'?r.azBackG:r.azBack)+i.acc*r.azFee*part}
+    const part=az/all,down=i.down*1000*scale*part,chg=az*i.chg/100,g=i.tier==='grs';
+    if(i.tier==='v2'||i.tier==='ssd'){ // reserved: no fees per read or write, and snapshots sit in the reserved space
+      const p=az+chg;
+      L.azStore=i.tier==='v2'?p*r.v2+Math.min(1000+Math.ceil(.2*p),50000)*r.v2io+Math.min(60+Math.ceil(.02*p),5120)*r.v2tp:p*r.ssd+Math.min(p,99400)*r.ssdio+Math.min(.1*p,10240)*r.ssdtp;
+    }else{
+      const own=i.busy==='own',wr=own?i.wrm*scale*part:az/1000*TYPICAL*i.busy,rd=own?i.rdm*scale*part:az/1000*TYPICAL*i.busy,cut=1-i.disc/100;
+      L.azStore=(g?az*r.grs:az*(1-old)*r.hot+az*old*r.cool)*cut;
+      L.azWr=wr*100*(g?r.wrG:r.wr);L.azRd=rd*100*r.rd;
+      L.azSnap=chg*(g?r.grs:r.hot)*cut;L.azMeta=az*META*(g?r.metaG:r.meta);L.azGeo=g?chg*r.geo:0;
+    }
+    L.down=Math.max(0,down-100)*r.egress;L.vpn=i.vpn?r.vpn:0;L.pe=i.pe?r.pe+(down+chg)*r.peGb:0;L.sync=Math.max(0,i.sync-1)*r.sync;
+    if(i.azb!=='none'){const a=az/i.acc,f=a>=1000?1:a>=100?.6:a>=10?.3:.1;L.azBack=az*(i.azb==='grs'?r.azBackG:r.azBack)+i.acc*r.azFee*f}
   }
   const total=Object.values(L).reduce((a,b)=>a+b,0);
-  return{...L,total,sp,od,az,free,odFree,people};
+  return{...L,total,use:L.azWr+L.azRd+L.azSnap+L.azMeta+L.azGeo,net:L.down+L.vpn+L.pe+L.sync,sp,od,az,free,odFree,people};
 }
 // The plain answer to "what does a GB cost?": storage, backup, and both together.
 function perGB(r){return[

@@ -64,7 +64,7 @@ async function exportPdf(d){
   const mx=Math.max(...d.t)||1;O.forEach((k,j)=>{p.setFont('helvetica','normal').setFontSize(10).setTextColor(...INK).text(names[j],X,y+13);let x=X+78;d.G[k].forEach((v,g)=>{const w=v/mx*(IN-150);if(w>.1)p.setFillColor(...C[g]).rect(x,y,w,18,'F');x+=w});p.setFont('helvetica','bold').text(money(d.t[k]),x+7,y+13);y+=27});y+=6;
   title('What each option is for',110);O.forEach((k,j)=>{need(20);p.setFont('helvetica','bold').setFontSize(10).setTextColor(...INK).text(names[j],X,y+10);text(d.why[k],10,INK,false,3,IN-78,X+78)});
   if(d.warn.length){title('Check these',60);d.warn.forEach(w=>{need(24);text('- '+w,10)})}
-  p.addPage();y=40;title('Cost per month, line by line');table(['Cost',...names],[...d.rows.map(([n,k])=>[n,...O.map(o=>money(d.R[o][k]))]),['Total',...O.map(k=>money(d.t[k]))]],{sum:d.rows.length+1});
+  if(p.getNumberOfPages()<2){p.addPage();y=40}title('Cost per month, line by line');table(['Cost',...names],[...d.rows.map(([n,k])=>[n,...O.map(o=>money(d.R[o][k]))]),['Total',...O.map(k=>money(d.t[k]))]],{sum:d.rows.length+1});
   title('What to budget');table(['Period',...names],[...[0,1,2].map(n=>['Year '+(n+1),...O.map(k=>money(d.yr(k,n)))]),['3 years',...O.map(k=>money(d.tot(k)))]],{sum:4});
   if(d.wi.length){title('What if something changes?',150);table(['If this happens','Change a month','New total'],d.wi.map(w=>[w.n,(w.d>0?'+':'')+money(w.d),money(w.t)]))}
   title('The numbers behind this estimate',150);table(['Item','Your answer'],d.inputs.map(x=>[x[0],`${typeof x[1]==='number'?x[1].toLocaleString('en-US'):x[1]} ${x[2]}`.trim()]),{x:{columnStyles:{1:{halign:'left'}},headStyles:{fillColor:NAVY,textColor:255,halign:'left'},styles:{font:'helvetica',fontSize:9,cellPadding:4,textColor:INK}}});
