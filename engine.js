@@ -54,6 +54,45 @@ function price(i,r,[s,o],scale=1){
   const total=Object.values(L).reduce((a,b)=>a+b,0);
   return{...L,total,use:L.azWr+L.azRd+L.azSnap+L.azMeta+L.azGeo,net:L.down+L.vpn+L.pe+L.sync,sp,od,az,free,odFree,people};
 }
+// The working behind a total: amount x price = cost. A test checks that these lines always add up to price().
+function maths(i,r,o){
+  const x=price(i,r,o),A=[],n=v=>v.toLocaleString('en-US',{maximumFractionDigits:v<10?2:0}),d=v=>'$'+v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:4});
+  const add=(group,name,qty,unit,rate,per,cost=qty*rate,note)=>{if(qty>1e-6)A.push({group,name,how:note||`${n(qty)} ${unit} × ${d(rate)}${per?' '+per:''}`,cost})};
+  const gb=(g,name,q,rate)=>add(g,name,q,'GB',rate),S='Storage and licenses',U='Usage and network',B='Backup';
+  if(x.total<=0&&!x.sp&&!x.od&&!x.az)return A;
+  const old=i.old/100,over=Math.max(0,x.sp-x.free),arch=Math.min(over,x.sp*old);
+  if(x.sp+x.od>0)add(S,'New licenses',i.newlic,'people',r.lic);
+  gb(S,'SharePoint, inside your free space',x.sp-over,0);gb(S,'SharePoint, extra space',over-arch,r.spExtra);gb(S,'SharePoint archive, old files',arch,r.spArch);
+  gb(S,'OneDrive, inside the space people have',Math.min(x.od,x.odFree),0);gb(S,'OneDrive, extra space',Math.max(0,x.od-x.odFree),r.odExtra);
+  if(i.spb)gb(B,'Microsoft 365 backup',(x.sp+x.od)*(i.prot??100)/100,r.spBack);
+  if(x.az>1e-6){
+    const part=x.az/(i.tb*1000),down=i.down*1000*part,chg=x.az*i.chg/100,g=i.tier==='grs';
+    if(i.tier==='v2'||i.tier==='ssd'){const v=i.tier==='v2',c=Math.ceil((x.az+chg)/262144),p=Math.max(32,(x.az+chg)/c);
+      gb(S,'Azure space you reserve, with room for snapshots',c*p,v?r.v2:r.ssd);
+      add(S,'Azure speed you reserve',c*(v?Math.min(1000+Math.ceil(.2*p),50000):Math.min(p,99400)),v?'IOPS':'IOPS over the free 3,000',v?r.v2io:r.ssdio);
+      add(S,'Azure throughput you reserve',c*(v?Math.min(60+Math.ceil(.02*p),5120):Math.min(.1*p,10240)),v?'MiB/s':'MiB/s over the free 100',v?r.v2tp:r.ssdtp);
+    }else{
+      if(g)gb(S,'Azure space, copied to a second region',x.az,r.grs);else{gb(S,'Azure space, hot',x.az*(1-old),r.hot);gb(S,'Azure space, cool (old files)',x.az*old,r.cool)}
+      if(x.azDisc)add(S,'Commitment discount',1,'','','',x.azDisc,`${i.disc}% off each full 10 TB block`);
+      gb(U,'Snapshots of changed files',chg,g?r.grs:r.hot);gb(U,'File details (names, dates)',x.az*META,g?r.metaG:r.meta);
+      const w=g?r.wrG:r.wr,m=v=>v>=1e6?n(v/1e6)+' million':n(v),own=i.busy==='own',wr=(own?i.wrm*part:x.az/1000*TYPICAL*i.busy)*1e6,rd=(own?i.rdm*part:x.az/1000*TYPICAL*i.busy)*1e6;
+      add(U,'Writes and folder listings',wr,'','','',x.azWr,`${m(wr)} × ${d(w)} per 10,000`);add(U,'Reads',rd,'','','',x.azRd,`${m(rd)} × ${d(r.rd)} per 10,000`);
+      if(g)gb(U,'Copying changes to the second region',chg,r.geo);
+    }
+    if(down>0)add(U,'Downloads to offices',1,'','','',x.down,down>100?`${n(down-100)} GB × ${d(r.egress)}, after the first 100 GB free`:`${n(down)} GB, inside the free 100 GB`);
+    if(i.vpn)add(U,'VPN',1,'','','',x.vpn,'Fixed monthly price');
+    if(i.pe)add(U,'Private link',1,'','','',x.pe,`${d(r.pe)} fixed + ${n(down+chg)} GB × ${d(r.peGb)}`);
+    if(i.sync>1)add(U,'File Sync',i.sync-1,'extra servers',r.sync);
+    if(i.azb!=='none'){const rate=i.azb==='grs'?r.azBackG:r.azBack,q=x.az+chg*i.keep;gb(B,i.azb==='grs'?'Azure backup, copied to a second region':'Azure backup',q,rate);add(B,'Azure backup fee',1,'','','',x.azBack-q*rate,`${n(i.acc)} storage account${i.acc>1?'s':''}, priced by size`)}
+  }
+  return A;
+}
+// How the free SharePoint space holds up: now, in a year, and when it runs out.
+function room(i,r,sp){
+  const people=i.lic+i.newlic,pool=people?1000+people*10:0,free=Math.max(0,pool-i.used*1000),over=Math.max(0,sp-free),g=1+i.growth/100,yr=price(i,r,[sp/(i.tb*1000),0],g);
+  const full=over>0?0:sp<=0||g<=1?Infinity:12*Math.log(free/sp)/Math.log(g);
+  return{people,pool,free,over,full,cost:Math.max(0,sp-free)*r.spExtra,overYr:Math.max(0,sp*g-free),costYr:yr.spStore+yr.spArch};
+}
 // The plain answer to "what does a GB cost?": storage, backup, and both together.
 function perGB(r){return[
   ['SharePoint, inside your free space',0,r.spBack,'Licenses, if you need more'],
