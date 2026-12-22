@@ -63,7 +63,7 @@ function draw(){
  if(gb){head=mixed?`Suggested: a mix, at ${usd(t[3])} a month`:`Suggested: ${N[pick]}, at ${usd(t[pick])} a month`;body=(mixed?'It puts each file where it works best.':'It fits the files you described.')+(cheap!==pick?` ${cheap===3?'A mix':'All '+N[cheap]} would cost ${usd(t[pick]-t[cheap])} less a month, but `+(cheap===2?'people could not edit files together.':cheap===0?'apps that need a shared drive may not work.':'files would move away from where they fit best.'):' It also costs the least of the shared options.')}
  $('verdict').innerHTML=ic('check')+`<div><h2>${head}</h2><p>${body}</p></div>`;
  const why=['For team files. Apps that need a shared drive may not work.','For personal files only. Not a shared drive.','For apps and shared drives. No editing together.',[[M.od,'OneDrive'],[M.sp,'SharePoint'],[M.az,'Azure Files']].filter(x=>x[0]>.5).map(x=>`${tb(x[0])} in ${x[1]}`).join(', ')||'Each file where it works best'];
- $('cards').innerHTML=ORDER.map(k=>`<article class="o${k===pick&&gb?' best':''}"><header>${badge(k)}<h3>${k===3?'Mix':'All '+N[k]}</h3></header><div class="v n">${usd(t[k])}</div><span class="m n">a month${gb?`<br>$${(t[k]/gb).toFixed(3)} per GB`:''}</span><p>${why[k]}</p>${i.now?`<p><strong>${t[k]<=i.now?usd(i.now-t[k])+' less':usd(t[k]-i.now)+' more'}</strong> than today</p>`:''}${gb&&(k===pick||k===cheap)?`<div class="tag">${k===pick?'<span>Suggested</span>':'<span class="lo">Lowest shared option</span>'}</div>`:''}</article>`).join('');
+ $('cards').innerHTML=ORDER.map(k=>`<article class="o${k===pick&&gb?' best':''}"><header>${badge(k)}<h3>${k===3?'Mix':'All '+N[k]}</h3></header><div class="v n">${usd(t[k])}</div><span class="m n">a month${gb?`<br>$${(t[k]/gb).toFixed(2)} per GB`:''}</span><p>${why[k]}</p>${i.now?`<p><strong>${t[k]<=i.now?usd(i.now-t[k])+' less':usd(t[k]-i.now)+' more'}</strong> than today</p>`:''}${gb&&(k===pick||k===cheap)?`<div class="tag">${k===pick?'<span>Suggested</span>':'<span class="lo">Lowest shared option</span>'}</div>`:''}</article>`).join('');
  const w=[];
  if(M.sp>M.free+.01)w.push(`Your team files need ${tb(M.sp-M.free)} more SharePoint space than you have free. The extra is in the price.`);
  if(M.od>M.odFree+.01)w.push('Personal files are bigger than the OneDrive space your people have. The extra is in the price.');
@@ -85,7 +85,7 @@ function draw(){
  const wi=whatifs(i,r,pick);
  $('wn').textContent=`Compared with your suggested option, ${mixed?'the mix':N[pick]}, at ${usd(t[pick])} a month.`;
  $('wi').innerHTML=wi.map((x,k)=>`<tr><td>${x.n}</td><td class="${x.d>0?'up':'dn'}">${x.d>0?'+':''}${usd(x.d)}</td><td>${usd(x.t)}</td><td><button type="button" class="btn o" data-w="${k}" aria-label="Try: ${esc(x.n)}">Try it</button></td></tr>`).join('');
- const g3=n=>n?'$'+n.toFixed(3):'$0';
+ const g3=n=>n?'$'+n.toFixed(2):'$0';
  $('pg').innerHTML=perGB(r).map(x=>`<tr><td>${x.name}</td><td>${g3(x.store)}</td><td>${g3(x.back)}</td><td>${g3(x.both)}</td><td>${usd(x.both*1000)}</td><td>${x.extra}</td></tr>`).join('');
  $('barn').textContent=mixed?'Suggested: mix':'Suggested: '+N[pick];$('bart').textContent=usd(t[pick])+' a month';
  let hit=EX.findIndex(e=>{const v={...D,...e[1]};return F.every(f=>String(get(f))===String(v[f.id]))});$('example').value=hit<0?'own':hit;
@@ -116,7 +116,7 @@ $('tabs').onkeydown=e=>{const d={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-
 $('bar').onclick=()=>show(tab==='inputs'?'overview':'inputs');small.onchange=()=>show(small.matches?tab:tab==='inputs'?'overview':tab,false);
 new ResizeObserver(()=>{if(!$('forecast').hidden)chart()}).observe($('view'));
 let tm;const say=t=>{$('msg').textContent=t;clearTimeout(tm);tm=setTimeout(()=>$('msg').textContent='',6000)},copy=async(t,ok)=>{try{await navigator.clipboard.writeText(t);say(ok)}catch{say('Your browser blocked copying.')}};
-$('copy').onclick=()=>copy(`${rep.sample?'EXAMPLE NUMBERS, not your company\n':''}Cost per GB, per month (storage + backup)\n${rep.pg.map(x=>`${x.name}: $${x.both.toFixed(3)}`).join('\n')}\n\n${rep.head}\n${rep.body}\n\n`+ORDER.map(k=>`${N[k]}: ${usd(rep.t[k])} a month, ${usd(rep.tot(k))} over 3 years`).join('\n')+`\n\nMix: ${rep.why[3]}\n${rep.warn.length?'Notes: '+rep.warn.join(' ')+'\n':''}Planning estimate for ${rep.i.tb} TB from US list prices. Not a quote.`,'Summary copied');
+$('copy').onclick=()=>copy(`${rep.sample?'EXAMPLE NUMBERS, not your company\n':''}Cost per GB, per month (storage + backup)\n${rep.pg.map(x=>`${x.name}: $${x.both.toFixed(2)}`).join('\n')}\n\n${rep.head}\n${rep.body}\n\n`+ORDER.map(k=>`${N[k]}: ${usd(rep.t[k])} a month, ${usd(rep.tot(k))} over 3 years`).join('\n')+`\n\nMix: ${rep.why[3]}\n${rep.warn.length?'Notes: '+rep.warn.join(' ')+'\n':''}Planning estimate for ${rep.i.tb} TB from US list prices. Not a quote.`,'Summary copied');
 $('link').hidden=!pages;$('link').onclick=()=>copy(location.href,'Link copied. It holds the numbers you typed.');
 $('reset').onclick=()=>{ALL.forEach(e=>set(e,D[e.id]));$('co').value='';draw();say('Back to the first example')};
 const out=(id,fn,name)=>$(id).onclick=async()=>{const b=$(id);b.disabled=true;say(`Making your ${name} file`);try{await fn(rep);say(`${name} file ready`)}catch(e){console.error(e);say(`Could not make the ${name} file. Please try again.`)}b.disabled=false};
