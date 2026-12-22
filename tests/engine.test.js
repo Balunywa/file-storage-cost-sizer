@@ -21,7 +21,7 @@ test('new licenses are charged and add free space',()=>{const x=price({...base,t
 test('SharePoint already over its limit gives no negative cost',()=>eq(T({tb:1,used:50,spb:false},0),200));
 test('archive is charged only on what is over free space',()=>{eq(T({tb:7,old:50,spb:false},0),50);eq(T({tb:6,old:50,spb:false},0),0,0)});
 test('old files use the cool rate in Azure',()=>eq(T({},2)-T({old:100},2),30000*.0059));
-test('commitment discount applies to storage only',()=>eq(T({},2)-T({disc:36},2),(861+43.05)*.36));
+test('commitment discount applies to storage only',()=>{eq(T({},2)-T({disc:36},2),30720*.0287*.36);eq(T({tb:5},2)-T({tb:5,disc:36},2),0,0)});
 test('nothing in Azure means no Azure fees',()=>{const x=price(base,r,[1,0]);eq(x.net+x.azBack+x.use+x.azStore,0,0)});
 test('small backups pay a smaller fee',()=>eq(price({...base,tb:.5},r,[0,0]).azBack,500*.041+6,.01));
 test('SSD is close to the Microsoft worked example, 10,240 GiB',()=>eq(price({...base,tb:10.24,tier:'ssd',chg:0},r,[0,0]).azStore,1341,5));
@@ -35,7 +35,7 @@ test('saved prices cover every meter the updater reads',async()=>{const u=await 
 test('cost per GB adds storage and backup',()=>{const g=perGB(r);eq(g[1].both,.35,1e-9);eq(g[3].both,.0697,1e-9);A.ok(g.every(x=>Math.abs(x.store+x.back-x.both)<1e-9))});
 test('5,000 random cases: no negatives, no broken numbers, totals add up',()=>{const R=n=>Math.random()*n,P=a=>a[Math.floor(R(a.length))];
  for(let n=0;n<5000;n++){const i={tb:P([0,.01,R(5),R(500),R(50000)]),pers:R(100),team:R(100),old:R(100),growth:R(100),lic:Math.floor(R(2000)),newlic:Math.floor(P([0,R(400)])),used:R(40),odq:P([1000,5000]),odused:R(6000),spb:P([true,false]),tier:P(['hot','grs','v2','ssd']),busy:P([.35,1,4,'own']),wrm:R(500),rdm:R(500),chg:R(50),keep:Math.floor(R(24)),pe:P([true,false]),azb:P(['lrs','grs','none']),acc:1+Math.floor(R(5)),disc:R(100),down:R(50),vpn:P([true,false]),sync:Math.floor(R(5)),move:0};
-  options(i).forEach(o=>{const x=price(i,r,o),parts=['lic','spStore','spArch','odStore','azStore','azWr','azRd','azSnap','azMeta','azGeo','down','vpn','pe','sync','mBack','azBack'].map(k=>x[k]);A.ok(parts.every(v=>isFinite(v)&&v>=-1e-9),JSON.stringify(i));eq(parts.reduce((a,b)=>a+b,0),x.total,1e-3);eq(x.sp+x.od+x.az,i.tb*1000,1e-3)})}});
+  options(i).forEach(o=>{const x=price(i,r,o),parts=['lic','spStore','spArch','odStore','azStore','azWr','azRd','azSnap','azDisc','azMeta','azGeo','down','vpn','pe','sync','mBack','azBack'].map(k=>x[k]);A.ok(parts.every((v,n)=>isFinite(v)&&(n===8||v>=-1e-9))&&x.azStore+x.azSnap+x.azDisc>=-1e-6,JSON.stringify(i));eq(parts.reduce((a,b)=>a+b,0),x.total,1e-3);eq(x.sp+x.od+x.az,i.tb*1000,1e-3)})}});
 test('page asks for the current files, so browsers do not mix old and new ones',()=>{const c=require('crypto').createHash('sha1');['style.css','engine.js','export.js','app.js'].forEach(f=>c.update(fs.readFileSync(path.join(__dirname,'..',f))));const v=c.digest('hex').slice(0,8),h=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');['style.css','engine.js','export.js','app.js'].forEach(f=>A.ok(h.includes(`${f}?v=${v}"`),`Set ?v=${v} on ${f} in index.html`))});
 test('price updater waits and retries when told to slow down',async()=>{const u=await import('../scripts/update-prices.mjs');let n=0;const w=[];
  const r=await u.ask('x',async()=>++n<3?{ok:false,status:429,headers:new Map([['retry-after','7']])}:{ok:true},async ms=>w.push(ms));A.ok(r.ok);A.deepEqual(w,[7000,7000]);
@@ -44,3 +44,5 @@ test('older backups add the changed files each month',()=>eq(T({keep:12},2)-T({}
 test('SSD matches the Microsoft calculator: 256 GiB is $25.60 + $6.91 + $1.02',()=>eq(price({...base,tb:.256,tier:'ssd',chg:0},r,[0,0]).azStore,33.54,.03));
 test('no licenses means no free SharePoint space',()=>eq(price({...base,lic:0},r,[1,0]).free,0,0));
 test('matches Microsoft 365 Backup Pricing Calculator v1.2: 1,000 GB at 80% is $120, 500 GB at 100% is $75',()=>{eq(price({...base,tb:1,prot:80},r,[0,1]).mBack,120,1e-6);eq(price({...base,tb:.5,prot:100},r,[1,0]).mBack,75,1e-6)});
+test('new Business Basic licenses get 1 TB each, even when others were raised to 5 TB',()=>eq(price({...base,lic:10,newlic:10,odq:5000,odused:500},r,[0,1]).odFree,55000,0));
+test('reserved shares have a 32 GB minimum and split above 256 TB',()=>{const z=t=>price({...base,tb:t,tier:'v2',chg:0},r,[0,0]).azStore;eq(z(.001),z(.032),1e-9);eq(z(524.288),2*z(262.144),1e-6)});
