@@ -34,11 +34,20 @@ function price(i,r,[s,o],scale=1){
     if(i.tier==='v2')L.azStore=az*r.v2+Math.min(1000+Math.ceil(.2*az),50000)*r.v2io+Math.min(60+Math.ceil(.02*az),5120)*r.v2tp;
     else if(i.tier==='ssd')L.azStore=az*r.ssd+Math.min(az,99400)*r.ssdio+Math.min(.1*az,10240)*r.ssdtp;
     else L.azStore=(i.tier==='grs'?az*r.grs:az*(1-old)*r.hot+az*old*r.cool)*(1-i.disc/100);
-    if(!res)L.use=az/1000*r.use*i.busy;
+    if(!res)L.use=az/1000*r.use*i.busy*(i.tier==='grs'?2:1); // writes cost twice as much with a second region
     L.net=Math.max(0,down-100)*r.egress+(i.vpn?r.vpn:0)+Math.max(0,i.sync-1)*r.sync;
     if(i.azb!=='none'){const a=az/i.acc,part=a>=1000?1:a>=100?.6:a>=10?.3:.1;L.azBack=az*(i.azb==='grs'?r.azBackG:r.azBack)+i.acc*r.azFee*part}
   }
   const total=Object.values(L).reduce((a,b)=>a+b,0);
   return{...L,total,sp,od,az,free,odFree,people};
 }
+// The plain answer to "what does a GB cost?": storage, backup, and both together.
+function perGB(r){return[
+  ['SharePoint, inside your free space',0,r.spBack,'Licenses, if you need more'],
+  ['SharePoint, extra space you buy',r.spExtra,r.spBack,'Licenses, if you need more'],
+  ['OneDrive, inside each person\'s space',0,r.spBack,'Licenses, if you need more'],
+  ['Azure Files, standard',r.hot,r.azBack,'Small usage and network fees'],
+  ['Azure Files, old files (cool)',r.cool,r.azBack,'Higher fees to open files'],
+  ['Azure Files, with a second region',r.grs,r.azBackG,'Small usage and network fees']
+].map(([name,store,back,extra])=>({name,store,back,both:store+back,extra}))}
 function forecast(i,r,opt,months){let s=i.move*i.tb;for(let m=0;m<months;m++)s+=price(i,r,opt,(1+i.growth/100)**(m/12)).total;return s}

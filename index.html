@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>File storage cost sizer</title>
 <meta name="claude:search" content="A cloud-console style calculator that compares the monthly cost of moving file server data to SharePoint, OneDrive, Azure Files, or a mix, including backup and network costs. Enter your numbers to see a suggested option, cost breakdown, three-year forecast, what-if table and sourced prices, then download Excel or PDF. Also known as a storage sizing tool or TCO estimator.">
-<link rel="stylesheet" href="style.css"></head><body>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Crect width='20' height='20' rx='4' fill='%230b2a4a'/%3E%3Cpath d='M4 16v-5h3v5zM8.500 16V4h3v12zM13 16V8h3v8z' fill='%236fb0ff'/%3E%3C/svg%3E"><link rel="stylesheet" href="style.css"></head><body>
 <div id="top"><div id="logo" aria-hidden="true"><i style="height:45%"></i><i style="height:100%"></i><i style="height:70%"></i></div><strong>File storage cost sizer</strong><span>US list prices, East US</span></div>
 <div id="app">
 <nav id="nav" aria-label="Pages"><div role="tablist" id="tabs"></div></nav>
@@ -17,10 +17,10 @@
 <label class="f">Not opened in a year<small>Priced at the cheaper "old files" rate where there is one.</small><div class="box"><input id="old" type="number" inputmode="decimal" min="0" max="100" step="any" value="0"><span>%</span></div></label>
 <label class="f">Growth<div class="box"><input id="growth" type="number" inputmode="decimal" min="0" max="500" step="any" value="20"><span>% a year</span></div></label></div></details>
 <details class="s"><summary><b>2</b>Microsoft 365</summary><div>
-<label class="f">Licenses you have now<small>A license is one person's paid account. Count Business, E1, E3 and E5. Leave out F1 and F3.</small><div class="box"><input id="lic" type="number" inputmode="numeric" min="0" max="1000000" step="1" value="500"><span>people</span></div></label>
+<label class="f">Licenses you have now<small>A license is one person's paid account. Count Business, E1, E3 and E5. Leave out F1 and F3 frontline plans: they add no shared space and get only 2 GB of OneDrive.</small><div class="box"><input id="lic" type="number" inputmode="numeric" min="0" max="1000000" step="1" value="500"><span>people</span></div></label>
 <label class="f">New licenses to buy<small>Leave at 0 if everyone has one.</small><div class="box"><input id="newlic" type="number" inputmode="numeric" min="0" max="1000000" step="1" value="0"><span>people</span></div></label>
 <label class="f">SharePoint space already used<small>Shown in the SharePoint admin center. Teams channel files count too.</small><div class="box"><input id="used" type="number" inputmode="decimal" min="0" max="100000" step="any" value="0"><span>TB</span></div></label>
-<label class="f">OneDrive space for each person<div class="box"><select id="odq"><option value="1000">1 TB: Business, E3, E5 standard</option><option value="5000">5 TB: E3, E5 raised by admin</option><option value="2">2 GB: F3 frontline plans</option></select></div></label>
+<label class="f">OneDrive space for each person<div class="box"><select id="odq"><option value="1000">1 TB: Business, E3, E5 standard</option><option value="5000">5 TB: E3, E5 raised by admin</option></select></div></label>
 <label class="f">OneDrive already used per person<div class="box"><input id="odused" type="number" inputmode="decimal" min="0" max="25000" step="any" value="0"><span>GB</span></div></label>
 <label class="c"><input id="spb" type="checkbox" checked><span>Back up SharePoint and OneDrive<small>Uses Microsoft 365 Backup.</small></span></label></div></details>
 <details class="s"><summary><b>3</b>Azure Files</summary><div>
@@ -40,7 +40,9 @@
 <main id="view">
 <h1 id="title"></h1><p class="m" id="sub" style="margin:4px 0 0"></p>
 <div id="cmd"><button class="btn p" id="xl" type="button"></button><button class="btn" id="pdf" type="button"></button><button class="btn" id="copy" type="button"></button><button class="btn" id="link" type="button" hidden></button><button class="btn" id="reset" type="button"></button><span id="msg" role="status"></span></div>
-<section id="overview" role="tabpanel"><div class="bar" id="verdict" aria-live="polite"></div><div id="cards"></div><div class="bar w" id="warn" hidden></div>
+<section id="overview" role="tabpanel"><div class="bar i" id="sample" hidden></div>
+<div class="card"><h2>What does one GB cost?</h2><p class="m">Per month, at US list prices for East US. Your contract may differ.</p><table class="pg"><thead><tr><th>Where the file lives</th><th>Storage</th><th>Backup</th><th>Both</th><th>1 TB, both</th><th>You may also pay</th></tr></thead><tbody id="pg"></tbody></table></div>
+<h2 style="margin:22px 0 10px">What would your files cost?</h2><div class="bar" id="verdict" aria-live="polite"></div><div id="cards"></div><div class="bar w" id="warn" hidden></div>
 <div class="two"><div class="card"><h2>Monthly cost by type</h2><div class="key"><span><i style="background:var(--c1)"></i>Storage and licenses</span><span><i style="background:var(--c2)"></i>Usage and network</span><span><i style="background:var(--c3)"></i>Backup</span></div><div id="bars"></div></div><div class="card"><h2>Space you already have</h2><p class="m">What the mix would use of your included Microsoft 365 space.</p><div id="meters"></div></div></div></section>
 <section id="breakdown" role="tabpanel" hidden><div class="card"><h2>Every cost, per month</h2><p class="m">Lines that cost nothing in every option are left out.</p><div class="t"><table><thead><tr id="lh"></tr></thead><tbody id="lines"></tbody></table></div></div></section>
 <section id="forecast" role="tabpanel" hidden><div class="card"><h2>Monthly cost over three years</h2><div class="key" id="fk"></div><svg id="line" role="img" aria-label="Line chart of monthly cost for each option over 36 months"></svg></div><div class="card"><h2>What to budget</h2><div class="t"><table><thead><tr id="fh"></tr></thead><tbody id="fc"></tbody></table></div><p class="m" style="margin:10px 0 0">Adds growth a little each month. Year 1 includes any one-time moving cost. Assumes prices and license count stay the same.</p></div></section>

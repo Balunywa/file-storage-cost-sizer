@@ -1,16 +1,15 @@
 // Run with: node --test tests/*.test.js
 const {test}=require('node:test'),A=require('node:assert'),fs=require('fs'),path=require('path');
 const src=fs.readFileSync(path.join(__dirname,'../engine.js'),'utf8');
-const {RATES,price,forecast,options}=new Function(src+';return{RATES,price,forecast,options}')();
+const {RATES,price,forecast,options,perGB}=new Function(src+';return{RATES,price,forecast,options,perGB}')();
 const r=Object.fromEntries(RATES.map(x=>[x[0],x[2]]));
 const base={tb:30,pers:0,team:20,old:0,growth:0,lic:500,newlic:0,used:0,odq:1000,odused:0,spb:true,tier:'hot',busy:1,azb:'lrs',acc:1,disc:0,down:2,vpn:true,sync:0,now:0,move:0};
 const eq=(a,b,t=1)=>A.ok(Math.abs(a-b)<=t,`${a} is not close to ${b}`);
 const T=(o,k)=>{const i={...base,...o};return price(i,r,options(i)[k]).total}; // k: 0 SharePoint, 1 OneDrive, 2 Azure, 3 mix
 test('30 TB example matches the presentation',()=>{eq(T({},0),9300);eq(T({},2),2540);eq(T({},3),2963)});
-test('presentation what-ifs',()=>{eq(T({used:6},3),4163);eq(T({tier:'grs',azb:'grs'},3),4631);eq(T({vpn:false},3),2810);eq(T({spb:false},3),2063)});
+test('presentation what-ifs',()=>{eq(T({used:6},3),4163);eq(T({tier:'grs',azb:'grs'},3),4727);eq(T({vpn:false},3),2810);eq(T({spb:false},3),2063)});
 test('OneDrive: inside the free space only backup costs money',()=>{eq(T({},1),4500);eq(T({spb:false},1),0,0)});
 test('OneDrive: over the space per person is $0.20 per GB',()=>eq(T({tb:15,lic:10,spb:false},1),1000));
-test('OneDrive: F3 plans run out quickly',()=>eq(T({tb:2,lic:500,odq:2,spb:false},1),200));
 test('OneDrive and SharePoint space are separate',()=>{const i={...base,tb:10,pers:50,team:50,lic:100,spb:false},x=price(i,r,options(i)[3]);eq(x.odStore,0,0);eq(x.spStore,600)});
 test('three-way mix by hand',()=>eq(T({pers:10,team:20},3),6000*.15+3000*.15+21000*(.0287+.041)+84+10+153.3+1300*.087));
 test('shares over 100% are capped',()=>{const o=options({...base,pers:60,team:80})[3];eq(o[0]+o[1],1,1e-9)});
@@ -29,3 +28,7 @@ test('price updater picks the right meter and refuses odd values',async()=>{cons
  eq(u.pick([row('Hot LRS Data Stored',.0287),row('Hot GRS Data Stored',.0632),row('Hot LRS Data Stored',9,{armRegionName:'westus'})],u.METERS.hot,'eastus'),.0287,0);
  A.throws(()=>u.pick([],u.METERS.hot,'eastus'));A.throws(()=>u.check('hot',.0287,.9));eq(u.check('hot',.03,.029),.029,0)});
 test('saved prices cover every meter the updater reads',async()=>{const u=await import('../scripts/update-prices.mjs'),j=JSON.parse(fs.readFileSync(path.join(__dirname,'../prices.json')));Object.keys(u.METERS).forEach(k=>{A.ok(j.rates[k]>0);A.ok(k in r)})});
+test('cost per GB adds storage and backup',()=>{const g=perGB(r);eq(g[1].both,.35,1e-9);eq(g[3].both,.0697,1e-9);A.ok(g.every(x=>Math.abs(x.store+x.back-x.both)<1e-9))});
+test('5,000 random cases: no negatives, no broken numbers, totals add up',()=>{const R=n=>Math.random()*n,P=a=>a[Math.floor(R(a.length))];
+ for(let n=0;n<5000;n++){const i={tb:P([0,.01,R(5),R(500),R(50000)]),pers:R(100),team:R(100),old:R(100),growth:R(100),lic:Math.floor(R(2000)),newlic:Math.floor(P([0,R(400)])),used:R(40),odq:P([1000,5000]),odused:R(6000),spb:P([true,false]),tier:P(['hot','grs','v2','ssd']),busy:P([.35,1,4]),azb:P(['lrs','grs','none']),acc:1+Math.floor(R(5)),disc:R(100),down:R(50),vpn:P([true,false]),sync:Math.floor(R(5)),move:0};
+  options(i).forEach(o=>{const x=price(i,r,o),parts=['lic','spStore','spArch','odStore','azStore','use','net','mBack','azBack'].map(k=>x[k]);A.ok(parts.every(v=>isFinite(v)&&v>=-1e-9),JSON.stringify(i));eq(parts.reduce((a,b)=>a+b,0),x.total,1e-3);eq(x.sp+x.od+x.az,i.tb*1000,1e-3)})}});
