@@ -6,6 +6,7 @@ function fileName(d,ext){const c=d.company.replace(/[^\p{L}\p{N} _-]/gu,'').repl
 const today=()=>new Date().toLocaleDateString('en-US',{day:'numeric',month:'long',year:'numeric'});
 const money=n=>(n<-.5?'-$':'$')+Math.abs(Math.round(n)).toLocaleString('en-US');
 
+const NOTICE='ESTIMATE ONLY, NOT A QUOTE. Uses public US list prices. Enterprise agreement, partner and volume pricing is not included. Enterprise costs such as support plans, security tools, staff time, training and tax are not included either.';
 async function exportExcel(d){
   await lib('vendor/exceljs.min.js');
   const wb=new ExcelJS.Workbook(),NAVY='FF0B2A4A',SOFT='FFE8F1FC',O=d.ORDER,names=O.map(k=>k===3?'Mix':'All '+d.N[k]),col=j=>'BCDE'[j];
@@ -14,7 +15,8 @@ async function exportExcel(d){
   const head=(s,cells)=>{const r=s.addRow(cells);r.height=22;r.eachCell((c,n)=>{c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:NAVY}};c.alignment={vertical:'middle',horizontal:n>1&&s.nums!==false?'right':'left',wrapText:true}});return r};
   const usd=(r,from=2,to=5,f='$#,##0')=>{for(let c=from;c<=to;c++)r.getCell(c).numFmt=f;return r};
   const total=r=>{r.font={bold:true};r.eachCell(c=>{c.border={top:{style:'medium'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:SOFT}}});return r};
-  const S=sheet('Summary',[30,18,18,18,18],d.company?`File storage estimate for ${d.company}`:'File storage estimate',`${today()}. Planning estimate from US list prices, East US. Not a quote.`);
+  const S=sheet('Summary',[30,18,18,18,18],d.company?`File storage estimate for ${d.company}`:'File storage estimate',`${today()}. US list prices, East US.`);
+  const nt=S.addRow([NOTICE]);nt.height=48;S.mergeCells(nt.number,1,nt.number,5);nt.getCell(1).alignment={wrapText:true,vertical:'middle'};nt.getCell(1).font={bold:true,color:{argb:'FF7A4B00'}};nt.getCell(1).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFF5DF'}};S.addRow([]);
   const B=sheet('Breakdown',[34,18,18,18,18],'Cost per month, line by line','Totals add up the lines above them.');
   head(B,['Cost',...names]);const b0=B.rowCount+1;
   d.rows.forEach(([n,k])=>usd(B.addRow([n,...O.map(o=>d.R[o][k])]),2,5,'$#,##0.00'));
@@ -56,6 +58,7 @@ async function exportPdf(d){
   const table=(head,body,o={})=>{p.autoTable({startY:y+2,margin:{left:X,right:X,bottom:56,top:48},head:[head],body,theme:'grid',styles:{font:'helvetica',fontSize:9.5,cellPadding:6,textColor:INK,lineColor:[221,225,231],lineWidth:.5},headStyles:{fillColor:NAVY,textColor:255,halign:'right'},columnStyles:{1:{halign:'right'},2:{halign:'right'},3:{halign:'right'},4:{halign:'right'}},didParseCell:c=>{if(c.section==='head'&&(c.column.index===0||o.left===c.column.index))c.cell.styles.halign='left';if(o.sum&&c.section==='body'&&c.row.index===o.sum-1){c.cell.styles.fontStyle='bold';c.cell.styles.fillColor=[232,241,252]}},...o.x});y=p.lastAutoTable.finalY+12};
   p.setFillColor(...NAVY).rect(0,0,W,84,'F');p.setTextColor(255).setFont('helvetica','bold').setFontSize(20).text('File storage estimate',X,40);p.setFont('helvetica','normal').setFontSize(10.5).text(`${/^[\x20-\xff]+$/.test(d.company)?'Prepared for '+d.company+'. ':''}${today()}. ${d.i.tb.toLocaleString('en-US')} TB of files, growing ${d.i.growth}% a year.`,X,60,{maxWidth:IN});
   y=100;if(d.sample)text('Example numbers, not your company',10.5,[122,75,0],true,6);
+  {p.setFont('helvetica','bold').setFontSize(9.5);const l=p.splitTextToSize(NOTICE,IN-20),bh=l.length*12.5+12;p.setFillColor(255,245,223).rect(X,y,IN,bh,'F');p.setTextColor(122,75,0).text(l,X+10,y+16);y+=bh+8}
   text('What does one GB cost, per month?',14,NAVY,true,2);table(['Where the file lives','Storage','Backup','Both','1 TB, both'],d.pg.map(x=>[x.name,...[x.store,x.back,x.both].map(v=>v?'$'+v.toFixed(2):'$0'),money(x.both*1000)]),{x:{styles:{font:'helvetica',fontSize:9.5,cellPadding:4,textColor:INK,lineColor:[221,225,231],lineWidth:.5}}});text('Azure Files also has usage and network fees. They are included in the totals below.',9.5,MUTE,false,8);
   text(d.head,16,NAVY,true,4);text(d.body,11,INK,false,8);
   table(['',...names],[['Cost per month',...O.map(k=>money(d.t[k]))],['Cost per year at today\'s size',...O.map(k=>money(d.t[k]*12))],['3 years, with growth',...O.map(k=>money(d.tot(k)))],...(d.i.now?[['Monthly saving against today',...O.map(k=>money(d.i.now-d.t[k]))]]:[])],{sum:1});
@@ -70,6 +73,6 @@ async function exportPdf(d){
   title('The numbers behind this estimate',150);table(['Item','Your answer'],d.inputs.map(x=>[x[0],`${typeof x[1]==='number'?x[1].toLocaleString('en-US'):x[1]} ${x[2]}`.trim()]),{x:{columnStyles:{1:{halign:'left'}},headStyles:{fillColor:NAVY,textColor:255,halign:'left'},styles:{font:'helvetica',fontSize:9,cellPadding:4,textColor:INK}}});
   title('Prices used',150);text(`US list prices for East US. Azure prices checked ${d.checked}. Confirm for your region and contract.`,9.5,MUTE);table(['Price','US dollars','Source'],d.rates.map(x=>[x[0],'$'+x[1].toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:4}),x[2]]),{x:{styles:{font:'helvetica',fontSize:9,cellPadding:4,textColor:INK},columnStyles:{1:{halign:'right'},2:{halign:'left'}}},left:2});
   title('What is and is not included',90);d.notes.forEach(n=>{need(36);text('- '+n,9.5)});
-  const n=p.getNumberOfPages();for(let k=1;k<=n;k++){p.setPage(k);p.setFont('helvetica','normal').setFontSize(8.5).setTextColor(...MUTE);p.text('Planning estimate, not a quote. Independent tool, not made or endorsed by Microsoft.',X,H-28);p.text(`Page ${k} of ${n}`,W-X,H-28,{align:'right'})}
+  const n=p.getNumberOfPages();for(let k=1;k<=n;k++){p.setPage(k);p.setFont('helvetica','normal').setFontSize(8.5).setTextColor(...MUTE);p.text('Estimate only, not a quote. Enterprise pricing and costs not included. Not made or endorsed by Microsoft.',X,H-28);p.text(`Page ${k} of ${n}`,W-X,H-28,{align:'right'})}
   save(p.output('blob'),fileName(d,'pdf'));
 }

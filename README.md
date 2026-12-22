@@ -26,7 +26,7 @@ To change a default, edit `RATES` in `engine.js`.
 
 ## Limits
 
-This is a planning estimate, not a quote. It leaves out tax, discounts you have not entered, and licenses you already own. How often files are read and written is an estimate unless you enter your own numbers. This is an independent tool, not made or endorsed by Microsoft.
+This is an estimate, not a quote. It uses public list prices. Enterprise agreement, partner and volume pricing is not included, and neither are enterprise costs such as support plans, security tools, staff time, training and tax. Licenses you already own are left out too. How often files are read and written is an estimate unless you enter your own numbers. This is an independent tool, not made or endorsed by Microsoft.
 
 ## Files
 

@@ -1,5 +1,5 @@
 /* All the maths. No page code in here, so tests can run it on its own. Sizes in GB, money in USD per month. */
-const AZF='https://azure.microsoft.com/en-us/pricing/details/storage/files/',AZB='https://azure.microsoft.com/en-us/pricing/details/backup/',ADD='https://learn.microsoft.com/en-us/microsoft-365/commerce/add-storage-space?view=o365-worldwide',NET='https://www.netsysgroup.com/blog/azure-blob-storage-vs-azure-files-for-business',LUC='https://www.lucidity.cloud/feeds/blog/azure-file-share-premium-pricing',FEED='Microsoft price list';
+const AZF='https://azure.microsoft.com/en-us/pricing/details/storage/files/',AZB='https://azure.microsoft.com/en-us/pricing/details/backup/',ADD='https://learn.microsoft.com/en-us/microsoft-365/commerce/add-storage-space?view=o365-worldwide',EX='https://learn.microsoft.com/en-us/azure/storage/files/file-estimate-cost',NET='https://www.netsysgroup.com/blog/azure-blob-storage-vs-azure-files-for-business',FEED='Microsoft price list';
 const RATES=[
 ['spExtra','Extra SharePoint space, per GB',.2,ADD,'Microsoft Learn'],
 ['odExtra','Extra OneDrive space, per GB',.2,ADD,'Microsoft Learn'],
@@ -12,9 +12,9 @@ const RATES=[
 ['v2','Reserved space, per GB',.0073,NET,'Third party, confirm'],
 ['v2io','Reserved speed, per IOPS',.04,NET,'Third party, confirm'],
 ['v2tp','Reserved speed, per MiB/s',.06,NET,'Third party, confirm'],
-['ssd','SSD space, per GB',.1001,LUC,'Third party, confirm'],
-['ssdio','SSD speed, per IOPS over 3,000',.0271,LUC,'Third party, confirm'],
-['ssdtp','SSD speed, per MiB/s over 100',.0395,LUC,'Third party, confirm'],
+['ssd','SSD space, per GB',.1001,EX,'Microsoft Learn example, confirm'],
+['ssdio','SSD speed, per IOPS over 3,000',.0271,EX,'Microsoft Learn example, confirm'],
+['ssdtp','SSD speed, per MiB/s over 100',.0395,EX,'Microsoft Learn example, confirm'],
 ['wr','Azure writes and folder listings, per 10,000',.065,AZF,FEED],
 ['rd','Azure reads and other actions, per 10,000',.0052,AZF,FEED],
 ['wrG','Azure writes with a second region, per 10,000',.13,AZF,FEED],
@@ -49,7 +49,7 @@ function price(i,r,[s,o],scale=1){
       L.azSnap=chg*(g?r.grs:r.hot)*cut;L.azMeta=az*META*(g?r.metaG:r.meta);L.azGeo=g?chg*r.geo:0;
     }
     L.down=Math.max(0,down-100)*r.egress;L.vpn=i.vpn?r.vpn:0;L.pe=i.pe?r.pe+(down+chg)*r.peGb:0;L.sync=Math.max(0,i.sync-1)*r.sync;
-    if(i.azb!=='none'){const a=az/i.acc,f=a>=1000?1:a>=100?.6:a>=10?.3:.1;L.azBack=az*(i.azb==='grs'?r.azBackG:r.azBack)+i.acc*r.azFee*f}
+    if(i.azb!=='none'){const a=az/i.acc,f=a>=1000?1:a>=100?.6:a>=10?.3:.1;L.azBack=(az+chg*i.keep)*(i.azb==='grs'?r.azBackG:r.azBack)+i.acc*r.azFee*f}
   }
   const total=Object.values(L).reduce((a,b)=>a+b,0);
   return{...L,total,use:L.azWr+L.azRd+L.azSnap+L.azMeta+L.azGeo,net:L.down+L.vpn+L.pe+L.sync,sp,od,az,free,odFree,people};

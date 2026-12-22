@@ -3,7 +3,7 @@ const {test}=require('node:test'),A=require('node:assert'),fs=require('fs'),path
 const src=fs.readFileSync(path.join(__dirname,'../engine.js'),'utf8');
 const {RATES,price,forecast,options,perGB}=new Function(src+';return{RATES,price,forecast,options,perGB}')();
 const r=Object.fromEntries(RATES.map(x=>[x[0],x[2]]));
-const base={tb:30,pers:0,team:20,old:0,growth:0,lic:500,newlic:0,used:0,odq:1000,odused:0,spb:true,tier:'hot',busy:1,azb:'lrs',acc:1,disc:0,down:2,vpn:true,sync:0,pe:true,chg:5,wrm:0,rdm:0,now:0,move:0};
+const base={tb:30,pers:0,team:20,old:0,growth:0,lic:500,newlic:0,used:0,odq:1000,odused:0,spb:true,tier:'hot',busy:1,azb:'lrs',acc:1,disc:0,down:2,vpn:true,sync:0,pe:true,chg:5,keep:0,wrm:0,rdm:0,now:0,move:0};
 const eq=(a,b,t=1)=>A.ok(Math.abs(a-b)<=t,`${a} is not close to ${b}`);
 const T=(o,k)=>{const i={...base,...o};return price(i,r,options(i)[k]).total}; // k: 0 SharePoint, 1 OneDrive, 2 Azure, 3 mix
 test('30 TB example, every fee worked by hand',()=>{eq(T({},0),9300);
@@ -34,9 +34,10 @@ test('price updater picks the right meter and refuses odd values',async()=>{cons
 test('saved prices cover every meter the updater reads',async()=>{const u=await import('../scripts/update-prices.mjs'),j=JSON.parse(fs.readFileSync(path.join(__dirname,'../prices.json')));Object.keys(u.METERS).forEach(k=>{A.ok(j.rates[k]>0);A.ok(k in r)})});
 test('cost per GB adds storage and backup',()=>{const g=perGB(r);eq(g[1].both,.35,1e-9);eq(g[3].both,.0697,1e-9);A.ok(g.every(x=>Math.abs(x.store+x.back-x.both)<1e-9))});
 test('5,000 random cases: no negatives, no broken numbers, totals add up',()=>{const R=n=>Math.random()*n,P=a=>a[Math.floor(R(a.length))];
- for(let n=0;n<5000;n++){const i={tb:P([0,.01,R(5),R(500),R(50000)]),pers:R(100),team:R(100),old:R(100),growth:R(100),lic:Math.floor(R(2000)),newlic:Math.floor(P([0,R(400)])),used:R(40),odq:P([1000,5000]),odused:R(6000),spb:P([true,false]),tier:P(['hot','grs','v2','ssd']),busy:P([.35,1,4,'own']),wrm:R(500),rdm:R(500),chg:R(50),pe:P([true,false]),azb:P(['lrs','grs','none']),acc:1+Math.floor(R(5)),disc:R(100),down:R(50),vpn:P([true,false]),sync:Math.floor(R(5)),move:0};
+ for(let n=0;n<5000;n++){const i={tb:P([0,.01,R(5),R(500),R(50000)]),pers:R(100),team:R(100),old:R(100),growth:R(100),lic:Math.floor(R(2000)),newlic:Math.floor(P([0,R(400)])),used:R(40),odq:P([1000,5000]),odused:R(6000),spb:P([true,false]),tier:P(['hot','grs','v2','ssd']),busy:P([.35,1,4,'own']),wrm:R(500),rdm:R(500),chg:R(50),keep:Math.floor(R(24)),pe:P([true,false]),azb:P(['lrs','grs','none']),acc:1+Math.floor(R(5)),disc:R(100),down:R(50),vpn:P([true,false]),sync:Math.floor(R(5)),move:0};
   options(i).forEach(o=>{const x=price(i,r,o),parts=['lic','spStore','spArch','odStore','azStore','azWr','azRd','azSnap','azMeta','azGeo','down','vpn','pe','sync','mBack','azBack'].map(k=>x[k]);A.ok(parts.every(v=>isFinite(v)&&v>=-1e-9),JSON.stringify(i));eq(parts.reduce((a,b)=>a+b,0),x.total,1e-3);eq(x.sp+x.od+x.az,i.tb*1000,1e-3)})}});
 test('page asks for the current files, so browsers do not mix old and new ones',()=>{const c=require('crypto').createHash('sha1');['style.css','engine.js','export.js','app.js'].forEach(f=>c.update(fs.readFileSync(path.join(__dirname,'..',f))));const v=c.digest('hex').slice(0,8),h=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');['style.css','engine.js','export.js','app.js'].forEach(f=>A.ok(h.includes(`${f}?v=${v}"`),`Set ?v=${v} on ${f} in index.html`))});
 test('price updater waits and retries when told to slow down',async()=>{const u=await import('../scripts/update-prices.mjs');let n=0;const w=[];
  const r=await u.ask('x',async()=>++n<3?{ok:false,status:429,headers:new Map([['retry-after','7']])}:{ok:true},async ms=>w.push(ms));A.ok(r.ok);A.deepEqual(w,[7000,7000]);
  await A.rejects(u.ask('x',async()=>({ok:false,status:404,headers:new Map()}),async()=>{}))});
+test('older backups add the changed files each month',()=>eq(T({keep:12},2)-T({},2),30000*.05*12*.041));
